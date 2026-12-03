@@ -15,26 +15,29 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  BarcodeSettings,
+  type BarcodeSettings,
   BARCODE_FORMATS,
   FONT_OPTIONS,
   defaultBarcodeSettings,
-  BarcodeFormat,
-  ExportFormat,
+  mergeBarcodeSettings,
+  type ExportFormat,
 } from "./types";
+import { type BarcodeFormat, validateBarcodeValue } from "@/lib/barcode";
+import { usePersistedState } from "@/lib/use-persisted-state";
 import {
-  Bold,
-  Italic,
-  Underline,
-  Strikethrough,
-  AlignLeft,
   AlignCenter,
+  AlignLeft,
   AlignRight,
-  Download,
-  Share2,
-  Copy,
+  Bold,
   ChevronDown,
+  Copy,
+  Download,
   Info,
+  Italic,
+  RotateCcw,
+  Share2,
+  Strikethrough,
+  Underline,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -42,11 +45,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-
-type ValidationTone = "info" | "error";
+import { downloadBlob } from "@/lib/utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Workspace, WorkspaceSection } from "@/components/workspace";
+import { ColorField } from "@/components/color-field";
 
 const FORMAT_TIPS: Record<BarcodeFormat, string> = {
   CODE128: "Flexible: letters, numbers, and symbols all work (e.g., HELLO-128).",
@@ -67,155 +74,62 @@ const FORMAT_TIPS: Record<BarcodeFormat, string> = {
   codabar: "Start/end with A-D; digits and - $ : / . + are allowed in the middle.",
 };
 
-const DIGITS_ONLY = /^\d+$/;
-const CODE39_ALLOWED = /^[0-9A-Z \-.$/+%]*$/;
-const CODABAR_ALLOWED = /^[A-D][0-9\-$/:\.+]*[A-D]?$/i;
-
-const validateBarcodeValue = (
-  format: BarcodeFormat,
-  value: string
-): { variant: ValidationTone; message: string } => {
-  const trimmed = value.trim();
-  const normalized = trimmed.toUpperCase();
-
-  if (!trimmed) {
-    return { variant: "info", message: "Add a value to preview the barcode." };
-  }
-
+const getDefaultValueForFormat = (format: BarcodeFormat): string => {
   switch (format) {
-    case "EAN13": {
-      if (!DIGITS_ONLY.test(trimmed)) {
-        return { variant: "error", message: "EAN-13 accepts digits only - remove spaces or letters." };
-      }
-      if (trimmed.length < 12) {
-        return {
-          variant: "error",
-          message: `EAN-13 needs 12 digits, we auto-calc the checksum. Add ${12 - trimmed.length} more.`,
-        };
-      }
-      if (trimmed.length === 12) {
-        return { variant: "info", message: "Great: 12 digits set; we will append the checksum digit." };
-      }
-      if (trimmed.length === 13) {
-        return { variant: "info", message: "Using your supplied checksum (13 digits total)." };
-      }
-      return { variant: "error", message: "EAN-13 must be 12 base digits (13 with checksum)." };
-    }
-    case "EAN8": {
-      if (!DIGITS_ONLY.test(trimmed)) {
-        return { variant: "error", message: "EAN-8 accepts digits only." };
-      }
-      if (trimmed.length < 7) {
-        return {
-          variant: "error",
-          message: `EAN-8 needs 7 digits, we auto-calc the checksum. Add ${7 - trimmed.length} more.`,
-        };
-      }
-      if (trimmed.length === 7) {
-        return { variant: "info", message: "7 digits ready; we will add the checksum digit." };
-      }
-      if (trimmed.length === 8) {
-        return { variant: "info", message: "Using your provided checksum (8 digits total)." };
-      }
-      return { variant: "error", message: "EAN-8 must be 7 base digits (8 with checksum)." };
-    }
-    case "UPC": {
-      if (!DIGITS_ONLY.test(trimmed)) {
-        return { variant: "error", message: "UPC accepts digits only." };
-      }
-      if (trimmed.length < 11) {
-        return {
-          variant: "error",
-          message: `UPC-A needs 11 digits, we add the 12th checksum. Add ${11 - trimmed.length} more.`,
-        };
-      }
-      if (trimmed.length === 11) {
-        return { variant: "info", message: "11 digits set; we will append the checksum to make 12." };
-      }
-      if (trimmed.length === 12) {
-        return { variant: "info", message: "Using your provided checksum (12 digits total)." };
-      }
-      return { variant: "error", message: "UPC-A must be 11 base digits (12 with checksum)." };
-    }
-    case "CODE128C": {
-      if (!DIGITS_ONLY.test(trimmed)) {
-        return { variant: "error", message: "CODE128C uses digits only." };
-      }
-      if (trimmed.length % 2 !== 0) {
-        return { variant: "error", message: "CODE128C encodes digits in pairs - add one more digit." };
-      }
-      return { variant: "info", message: "Even number of digits detected - good for CODE128C." };
-    }
-    case "ITF": {
-      if (!DIGITS_ONLY.test(trimmed)) {
-        return { variant: "error", message: "ITF is numeric only." };
-      }
-      if (trimmed.length % 2 !== 0) {
-        return { variant: "error", message: "ITF needs an even number of digits for pairing." };
-      }
-      return { variant: "info", message: "Even-length numeric value ready for ITF." };
-    }
-    case "ITF14": {
-      if (!DIGITS_ONLY.test(trimmed)) {
-        return { variant: "error", message: "ITF-14 accepts digits only." };
-      }
-      if (trimmed.length === 13) {
-        return { variant: "info", message: "13 digits set; we will append the ITF-14 checksum." };
-      }
-      if (trimmed.length === 14) {
-        return { variant: "info", message: "Using your provided checksum (14 digits total)." };
-      }
-      return { variant: "error", message: "ITF-14 needs 13 digits (or 14 if you include the checksum)." };
-    }
-    case "CODE39": {
-      if (!CODE39_ALLOWED.test(normalized)) {
-        return {
-          variant: "error",
-          message: "CODE39 allows A-Z, 0-9, spaces, and - . $ / + % characters only.",
-        };
-      }
-      return { variant: "info", message: "Looks good for CODE39 characters." };
-    }
+    case "CODE128":
+    case "CODE128A":
+      return "HELLO-128";
+    case "CODE128C":
+      return "12345678";
+    case "EAN13":
+      return "123456789012";
+    case "EAN8":
+      return "1234567";
+    case "UPC":
+      return "12345678901";
+    case "CODE39":
+      return "CODE39";
+    case "ITF14":
+      return "01234567890123";
+    case "ITF":
+      return "12345678";
     case "MSI":
     case "MSI10":
     case "MSI11":
     case "MSI1010":
-    case "MSI1110": {
-      if (!DIGITS_ONLY.test(trimmed)) {
-        return { variant: "error", message: "MSI variants are numeric only; we handle checksums automatically." };
-      }
-      return { variant: "info", message: "Numeric value set; MSI checksums will be added automatically." };
-    }
-    case "pharmacode": {
-      if (!DIGITS_ONLY.test(trimmed)) {
-        return { variant: "error", message: "Pharmacode accepts numeric values only." };
-      }
-      return { variant: "info", message: "Numeric pharmacode value ready to encode." };
-    }
-    case "codabar": {
-      if (!CODABAR_ALLOWED.test(trimmed)) {
-        return {
-          variant: "error",
-          message: "Codabar should start/end with A-D and use digits or - $ : / . + inside.",
-        };
-      }
-      return { variant: "info", message: "Codabar start/stop and digits look valid." };
-    }
+    case "MSI1110":
+      return "123456";
+    case "pharmacode":
+      return "1234";
+    case "codabar":
+      return "A1234B";
     default:
-      return { variant: "info", message: "This format accepts the current value." };
+      return "123456";
   }
 };
 
 export const BarcodeGenerator = () => {
-  const [settings, setSettings] =
-    React.useState<BarcodeSettings>(defaultBarcodeSettings);
+  const [settings, setSettings] = usePersistedState<BarcodeSettings>(
+    "barcoda_barcode_settings",
+    defaultBarcodeSettings,
+    mergeBarcodeSettings
+  );
   const svgRef = React.useRef<SVGSVGElement>(null);
-  const canvasRef = React.useRef<HTMLCanvasElement>(null);
+  const [generationError, setGenerationError] = React.useState<string | null>(
+    null
+  );
   const validation = React.useMemo(
     () => validateBarcodeValue(settings.format, settings.value),
     [settings.format, settings.value]
   );
-  const formatTip = React.useMemo(() => FORMAT_TIPS[settings.format], [settings.format]);
+  const formatTip = React.useMemo(
+    () => FORMAT_TIPS[settings.format],
+    [settings.format]
+  );
+  const hasValue =
+    Boolean(settings.value) &&
+    validation.variant !== "error" &&
+    !generationError;
 
   const updateSettings = <K extends keyof BarcodeSettings>(
     key: K,
@@ -224,14 +138,22 @@ export const BarcodeGenerator = () => {
     setSettings((prev) => ({ ...prev, [key]: value }));
   };
 
+  const resetSettings = () => {
+    setSettings(defaultBarcodeSettings);
+    setGenerationError(null);
+    toast.success("Barcode settings reset");
+  };
+
   const generateBarcode = React.useCallback(() => {
-    if (!svgRef.current || !settings.value) return;
-    if (validation.variant === "error") {
+    if (!svgRef.current) return;
+    if (!settings.value || validation.variant === "error") {
       svgRef.current.innerHTML = "";
+      setGenerationError(null);
       return;
     }
 
     try {
+      setGenerationError(null);
       const fontStyle = [
         settings.textStyle.bold ? "bold" : "",
         settings.textStyle.italic ? "italic" : "",
@@ -252,44 +174,34 @@ export const BarcodeGenerator = () => {
         fontOptions: fontStyle || "",
         textAlign: settings.textAlignment.position,
         textMargin: settings.textAlignment.margin,
-        valid: (valid) => { },
       });
 
-      // Post-process SVG text elements to apply text styling
-      if (svgRef.current) {
-        const texts = svgRef.current.querySelectorAll("text");
-        texts.forEach((t) => {
-          // show/hide text
-          t.style.display = settings.showText ? "" : "none";
+      const texts = svgRef.current.querySelectorAll("text");
+      texts.forEach((text) => {
+        text.style.display = settings.showText ? "" : "none";
+        if (settings.font) text.style.fontFamily = settings.font;
+        text.style.fontSize = `${settings.textSize.fontSize}px`;
+        text.style.fontWeight = settings.textStyle.bold ? "bold" : "normal";
+        text.style.fontStyle = settings.textStyle.italic ? "italic" : "normal";
 
-          // ensure font and size match settings
-          if (settings.font) t.style.fontFamily = settings.font;
-          t.style.fontSize = `${settings.textSize.fontSize}px`;
-          t.style.fontWeight = settings.textStyle.bold ? "bold" : "normal";
-          t.style.fontStyle = settings.textStyle.italic ? "italic" : "normal";
+        const decorations = [];
+        if (settings.textStyle.underline) decorations.push("underline");
+        if (settings.textStyle.strikethrough) decorations.push("line-through");
+        text.style.textDecoration = decorations.length
+          ? decorations.join(" ")
+          : "none";
 
-          const decorations = [];
-          if (settings.textStyle.underline) decorations.push("underline");
-          if (settings.textStyle.strikethrough) decorations.push("line-through");
-          t.style.textDecoration = decorations.length ? decorations.join(" ") : "none";
-
-          // ensure alignment
-          const pos = settings.textAlignment.position;
-          if (pos === "left") t.setAttribute("text-anchor", "start");
-          else if (pos === "center") t.setAttribute("text-anchor", "middle");
-          else t.setAttribute("text-anchor", "end");
-        });
-      }
-    } catch (error) {
-      // Error generating barcode - suppressed in production
-      // Try with default CODE128 if current format fails
-      try {
-        JsBarcode(svgRef.current!, settings.value, {
-          format: "CODE128",
-        });
-      } catch (fallbackError) {
-        // Fallback generation failed - suppressed
-      }
+        const position = settings.textAlignment.position;
+        if (position === "left") text.setAttribute("text-anchor", "start");
+        else if (position === "center")
+          text.setAttribute("text-anchor", "middle");
+        else text.setAttribute("text-anchor", "end");
+      });
+    } catch {
+      svgRef.current.innerHTML = "";
+      setGenerationError(
+        `This value cannot be encoded as ${settings.format}. Check the value and its checksum.`
+      );
     }
   }, [settings, validation.variant]);
 
@@ -299,41 +211,11 @@ export const BarcodeGenerator = () => {
 
   const handlePresetChange = (preset: "small" | "medium" | "large") => {
     const sizes = { small: 14, medium: 20, large: 28 };
-    updateSettings("textSize", { ...settings.textSize, preset, fontSize: sizes[preset] });
-  };
-
-  const getDefaultValueForFormat = (format: BarcodeFormat) => {
-    switch (format) {
-      case "CODE128":
-      case "CODE128A":
-        return "HELLO-128";
-      case "CODE128C":
-        return "12345678";
-      case "EAN13":
-        return "123456789012";
-      case "EAN8":
-        return "1234567";
-      case "UPC":
-        return "12345678901";
-      case "CODE39":
-        return "CODE39";
-      case "ITF14":
-        return "01234567890123";
-      case "ITF":
-        return "12345678";
-      case "MSI":
-      case "MSI10":
-      case "MSI11":
-      case "MSI1010":
-      case "MSI1110":
-        return "123456";
-      case "pharmacode":
-        return "1234";
-      case "codabar":
-        return "A1234B";
-      default:
-        return "123456";
-    }
+    updateSettings("textSize", {
+      ...settings.textSize,
+      preset,
+      fontSize: sizes[preset],
+    });
   };
 
   const handleFormatChange = (value: string | null) => {
@@ -343,533 +225,631 @@ export const BarcodeGenerator = () => {
     updateSettings("value", defaultVal);
   };
 
+  const renderBarcodeImage = React.useCallback(
+    (mimeType: string, quality = 0.95): Promise<Blob | null> => {
+      if (!svgRef.current) return Promise.resolve(null);
+
+      const svgData = new XMLSerializer().serializeToString(svgRef.current);
+      const svgBlob = new Blob([svgData], {
+        type: "image/svg+xml;charset=utf-8",
+      });
+      const url = URL.createObjectURL(svgBlob);
+
+      // Promise.withResolvers needs Safari 17.4; this app supports Safari 16.4.
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.addEventListener("load", () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width * 2;
+          canvas.height = img.height * 2;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            URL.revokeObjectURL(url);
+            resolve(null);
+            return;
+          }
+          ctx.scale(2, 2);
+          ctx.drawImage(img, 0, 0);
+          canvas.toBlob(
+            (blob) => {
+              URL.revokeObjectURL(url);
+              resolve(blob);
+            },
+            mimeType,
+            quality
+          );
+        });
+        img.addEventListener("error", () => {
+          URL.revokeObjectURL(url);
+          resolve(null);
+        });
+        img.src = url;
+      });
+    },
+    []
+  );
+
   const handleExport = async (format: ExportFormat) => {
+    if (!hasValue) {
+      toast.error("Fix the barcode value before exporting");
+      return;
+    }
     if (!svgRef.current) return;
 
-    const svgData = new XMLSerializer().serializeToString(svgRef.current);
-    const svgBlob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
-
     if (format === "svg") {
-      const url = URL.createObjectURL(svgBlob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `barcode.svg`;
-      link.click();
-      URL.revokeObjectURL(url);
+      const svgData = new XMLSerializer().serializeToString(svgRef.current);
+      const svgBlob = new Blob([svgData], {
+        type: "image/svg+xml;charset=utf-8",
+      });
+      downloadBlob(svgBlob, "barcode.svg");
       toast.success("Barcode downloaded as SVG!");
       return;
     }
 
-    const img = new Image();
-    const url = URL.createObjectURL(svgBlob);
-
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width * 2;
-      canvas.height = img.height * 2;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      ctx.scale(2, 2);
-      ctx.drawImage(img, 0, 0);
-
-      const mimeTypes: Record<string, string> = {
-        png: "image/png",
-        jpeg: "image/jpeg",
-        webp: "image/webp",
-      };
-
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) return;
-          const blobUrl = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = blobUrl;
-          link.download = `barcode.${format}`;
-          link.click();
-          URL.revokeObjectURL(blobUrl);
-          toast.success(`Barcode downloaded as ${format.toUpperCase()}!`);
-        },
-        mimeTypes[format],
-        0.95
-      );
-      URL.revokeObjectURL(url);
+    const mimeTypes: Record<string, string> = {
+      png: "image/png",
+      jpeg: "image/jpeg",
+      webp: "image/webp",
     };
 
-    img.src = url;
+    const blob = await renderBarcodeImage(mimeTypes[format]);
+    if (!blob) {
+      toast.error("Failed to export barcode");
+      return;
+    }
+    downloadBlob(blob, `barcode.${format}`);
+    toast.success(`Barcode downloaded as ${format.toUpperCase()}!`);
+  };
+
+  const handleCopySvg = async () => {
+    if (!hasValue || !svgRef.current) return;
+
+    const svgData = new XMLSerializer().serializeToString(svgRef.current);
+    const svgBlob = new Blob([svgData], {
+      type: "image/svg+xml;charset=utf-8",
+    });
+
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/svg+xml": svgBlob }),
+      ]);
+      toast.success("Copied as SVG!");
+    } catch {
+      downloadBlob(svgBlob, "barcode.svg");
+      toast.info("SVG copy is not supported here. Downloaded instead.");
+    }
   };
 
   const handleShare = async () => {
-    if (!svgRef.current) return;
+    if (!hasValue) {
+      toast.error("Fix the barcode value before sharing");
+      return;
+    }
 
-    const svgData = new XMLSerializer().serializeToString(svgRef.current);
-    const svgBlob = new Blob([svgData], { type: "image/svg+xml" });
+    const blob = await renderBarcodeImage("image/png");
+    if (!blob) {
+      toast.error("Failed to prepare the barcode");
+      return;
+    }
 
-    const img = new Image();
-    const url = URL.createObjectURL(svgBlob);
+    const file = new File([blob], "barcode.png", { type: "image/png" });
+    const canShareFiles =
+      typeof navigator.canShare === "function" &&
+      navigator.canShare({ files: [file] });
 
-    img.onload = async () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width * 2;
-      canvas.height = img.height * 2;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      ctx.scale(2, 2);
-      ctx.drawImage(img, 0, 0);
-
-      canvas.toBlob(async (blob) => {
-        if (!blob) return;
-
-        const file = new File([blob], "barcode.png", { type: "image/png" });
-        if (
-          navigator.share &&
-          (typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] }))
-        ) {
-          try {
-            await navigator.share({ files: [file], title: "Barcode" });
-            toast.success("Shared successfully!");
-          } catch (err) {
-            if ((err as Error).name !== "AbortError") {
-              toast.error("Sharing failed");
-            }
-          }
-        } else {
-          const blobUrl = URL.createObjectURL(blob);
-          await navigator.clipboard.writeText(blobUrl);
-          toast.success("Link copied to clipboard!");
-        }
-        URL.revokeObjectURL(url);
-      }, "image/png");
-    };
-
-    img.src = url;
+    try {
+      if (navigator.share && canShareFiles) {
+        await navigator.share({ files: [file], title: "Barcode" });
+        toast.success("Shared successfully!");
+      } else {
+        downloadBlob(blob, "barcode.png");
+        toast.info("Sharing is unavailable here. Barcode downloaded instead.");
+      }
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") {
+        toast.error("Sharing failed");
+      }
+    }
   };
 
   const handleCopyToClipboard = async () => {
-    if (!svgRef.current) return;
+    if (!hasValue) {
+      toast.error("Fix the barcode value before copying");
+      return;
+    }
 
-    const svgData = new XMLSerializer().serializeToString(svgRef.current);
-    const svgBlob = new Blob([svgData], { type: "image/svg+xml" });
+    const blob = await renderBarcodeImage("image/png");
+    if (!blob) {
+      toast.error("Failed to prepare the barcode");
+      return;
+    }
 
-    const img = new Image();
-    const url = URL.createObjectURL(svgBlob);
-
-    img.onload = async () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width * 2;
-      canvas.height = img.height * 2;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      ctx.scale(2, 2);
-      ctx.drawImage(img, 0, 0);
-
-      canvas.toBlob(async (blob) => {
-        if (!blob) return;
-        try {
-          await navigator.clipboard.write([
-            new ClipboardItem({ "image/png": blob }),
-          ]);
-          toast.success("Copied to clipboard!");
-        } catch {
-          toast.error("Failed to copy to clipboard");
-        }
-        URL.revokeObjectURL(url);
-      }, "image/png");
-    };
-
-    img.src = url;
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": blob }),
+      ]);
+      toast.success("Copied to clipboard!");
+    } catch {
+      toast.error("Failed to copy to clipboard");
+    }
   };
 
-  return (
-    <div className="w-full max-w-5xl lg:max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Preview Section */}
-      <div className="order-1 lg:order-2 flex flex-col items-center justify-center p-6 bg-muted/30 rounded-2xl border border-border/50 min-h-75">
-        <div className="bg-white rounded-xl p-4 shadow-sm overflow-auto max-w-full">
-          <svg ref={svgRef} />
-        </div>
-        <canvas ref={canvasRef} className="hidden" />
-
-        {/* Export Actions */}
-        <div className="flex flex-wrap gap-2 mt-6 justify-center">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center whitespace-nowrap h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground border border-transparent text-sm font-medium focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] transition-all disabled:pointer-events-none disabled:opacity-50 select-none outline-none [&_svg]:size-3.5">
-                <Download className="size-4" /> Export <ChevronDown className="size-3 ml-1" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onClick={() => handleExport("png")}>
-                PNG
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport("jpeg")}>
-                JPEG
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport("webp")}>
-                WebP
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport("svg")}>
-                SVG
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center whitespace-nowrap h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground border border-transparent text-sm font-medium focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] transition-all disabled:pointer-events-none disabled:opacity-50 select-none outline-none [&_svg]:size-3.5">
-                <Copy className="size-4" /> Copy <ChevronDown className="size-3 ml-1" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onClick={() => handleCopyToClipboard()}>
-                Copy as PNG
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={async () => {
-                await handleExport("svg");
-              }}>
-                Copy as SVG
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <Button variant="outline" size="sm" onClick={handleShare}>
-            <Share2 className="size-4" /> Share
-          </Button>
-        </div>
+  const preview = (
+    <>
+      <div className="w-full overflow-auto rounded-2xl border border-border/70 bg-white p-4 shadow-sm">
+        {hasValue ? (
+          <svg ref={svgRef} className="mx-auto block max-w-full" />
+        ) : (
+          <div className="flex min-h-40 items-center justify-center px-6 text-center text-sm text-neutral-500">
+            {settings.value
+              ? "Check the value and format to generate this barcode."
+              : "Enter a value to generate a barcode."}
+          </div>
+        )}
       </div>
 
-      {/* Settings Section */}
-      <div className="order-2 lg:order-1 space-y-4" suppressHydrationWarning>
-        {/* Content */}
-        <div className="rounded-xl border border-border bg-card p-4">
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-            Content
-          </h3>
-          <div className="space-y-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <Label htmlFor="barcode-value">Value</Label>
-                <Tooltip>
-                  <TooltipTrigger className="h-7 w-7 p-0 text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors" aria-label="Value guidance">
-                    <Info className="size-4" />
-                  </TooltipTrigger>
-                  <TooltipContent side="right" align="start" className="max-w-sm text-left">
-                    <p className="text-xs leading-relaxed">{formatTip}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <Input
-                id="barcode-value"
-                value={settings.value}
-                onChange={(e) => updateSettings("value", e.target.value)}
-                placeholder="Enter barcode value..."
-                aria-invalid={validation.variant === "error"}
-                className={`mt-1.5 ${validation.variant === "error" ? "border-destructive focus-visible:ring-destructive/20" : ""}`}
-              />
-              {validation.message && (
-                <p
-                  className={`text-xs mt-1 ${validation.variant === "error" ? "text-destructive" : "text-muted-foreground"
-                    }`}
-                >
-                  {validation.message}
-                </p>
-              )}
-            </div>
-            <div>
-              <Label>Format</Label>
-              <Select
-                value={settings.format}
-                onValueChange={(v) => handleFormatChange(v)}
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            disabled={!hasValue}
+            render={<Button size="sm" />}
+          >
+            <Download className="size-4" />
+            Export
+            <ChevronDown className="size-3.5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="center">
+            <DropdownMenuItem onClick={() => handleExport("png")}>
+              PNG
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleExport("jpeg")}>
+              JPEG
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleExport("webp")}>
+              WebP
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleExport("svg")}>
+              SVG
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            disabled={!hasValue}
+            render={<Button variant="outline" size="sm" />}
+          >
+            <Copy className="size-4" />
+            Copy
+            <ChevronDown className="size-3.5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="center">
+            <DropdownMenuItem onClick={() => handleCopyToClipboard()}>
+              Copy as PNG
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleCopySvg}>
+              Copy as SVG
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleShare}
+          disabled={!hasValue}
+        >
+          <Share2 className="size-4" />
+          Share
+        </Button>
+      </div>
+
+      {generationError && (
+        <p role="alert" className="mt-4 text-center text-sm text-destructive">
+          {generationError}
+        </p>
+      )}
+    </>
+  );
+
+  const controls = (
+    <>
+      <WorkspaceSection
+        title="Content"
+        description="Enter a value and choose the symbology."
+      >
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="barcode-value">Value</Label>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Format guidance"
+                    className="text-muted-foreground"
+                  />
+                }
               >
-                <SelectTrigger className="mt-1.5 w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {BARCODE_FORMATS.map((format) => (
-                    <SelectItem key={format.value} value={format.value}>
-                      {format.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+                <Info className="size-4" />
+              </TooltipTrigger>
+              <TooltipContent side="right" align="start" className="max-w-sm text-left">
+                <p className="text-xs leading-relaxed">{formatTip}</p>
+              </TooltipContent>
+            </Tooltip>
           </div>
-        </div>
-
-        {/* Size & Layout */}
-        <div className="rounded-xl border border-border bg-card p-4">
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-            Size & Layout
-          </h3>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Bar Width: {settings.width}</Label>
-              <Slider
-                value={[settings.width]}
-                onValueChange={(values) => {
-                  const v = Array.isArray(values) ? values[0] : values;
-                  updateSettings("width", v);
-                }}
-                min={1}
-                max={5}
-                step={0.5}
-                className="mt-2"
-              />
-            </div>
-            <div>
-              <Label>Height: {settings.height}px</Label>
-              <Slider
-                value={[settings.height]}
-                onValueChange={(values) => {
-                  const v = Array.isArray(values) ? values[0] : values;
-                  updateSettings("height", v);
-                }}
-                min={30}
-                max={200}
-                step={1}
-                className="mt-2"
-              />
-            </div>
-            <div className="col-span-2">
-              <Label>Margin: {settings.margin}px</Label>
-              <Slider
-                value={[settings.margin]}
-                onValueChange={(values) => {
-                  const v = Array.isArray(values) ? values[0] : values;
-                  updateSettings("margin", v);
-                }}
-                min={0}
-                max={50}
-                step={1}
-                className="mt-2"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Colors */}
-        <div className="rounded-xl border border-border bg-card p-4">
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-            Colors
-          </h3>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Background</Label>
-              <div className="flex gap-2 mt-1.5">
-                <input
-                  type="color"
-                  value={settings.backgroundColor}
-                  onChange={(e) => updateSettings("backgroundColor", e.target.value)}
-                  className="w-10 h-8 rounded-md border cursor-pointer"
-                />
-                <Input
-                  value={settings.backgroundColor}
-                  onChange={(e) => updateSettings("backgroundColor", e.target.value)}
-                  className="flex-1"
-                />
-              </div>
-            </div>
-            <div>
-              <Label>Line Color</Label>
-              <div className="flex gap-2 mt-1.5">
-                <input
-                  type="color"
-                  value={settings.lineColor}
-                  onChange={(e) => updateSettings("lineColor", e.target.value)}
-                  className="w-10 h-8 rounded-md border cursor-pointer"
-                />
-                <Input
-                  value={settings.lineColor}
-                  onChange={(e) => updateSettings("lineColor", e.target.value)}
-                  className="flex-1"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Text Options */}
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-              Text Options
-            </h3>
-            <Switch
-              checked={settings.showText}
-              onCheckedChange={(checked) => updateSettings("showText", checked)}
-            />
-          </div>
-
-          {settings.showText && (
-            <div className="space-y-6 mt-4">
-              {/* Style and Alignment in one row with labels and justify-between */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Text Style</Label>
-                    <div className="flex gap-1">
-                      <Button
-                        variant={settings.textStyle.bold ? "default" : "outline"}
-                        size="icon"
-                        onClick={() =>
-                          updateSettings("textStyle", {
-                            ...settings.textStyle,
-                            bold: !settings.textStyle.bold,
-                          })
-                        }
-                        aria-label="Bold"
-                      >
-                        <Bold className="size-4" />
-                      </Button>
-                      <Button
-                        variant={settings.textStyle.italic ? "default" : "outline"}
-                        size="icon"
-                        onClick={() =>
-                          updateSettings("textStyle", {
-                            ...settings.textStyle,
-                            italic: !settings.textStyle.italic,
-                          })
-                        }
-                        aria-label="Italic"
-                      >
-                        <Italic className="size-4" />
-                      </Button>
-                      <Button
-                        variant={settings.textStyle.underline ? "default" : "outline"}
-                        size="icon"
-                        onClick={() =>
-                          updateSettings("textStyle", {
-                            ...settings.textStyle,
-                            underline: !settings.textStyle.underline,
-                          })
-                        }
-                        aria-label="Underline"
-                      >
-                        <Underline className="size-4" />
-                      </Button>
-                      <Button
-                        variant={settings.textStyle.strikethrough ? "default" : "outline"}
-                        size="icon"
-                        onClick={() =>
-                          updateSettings("textStyle", {
-                            ...settings.textStyle,
-                            strikethrough: !settings.textStyle.strikethrough,
-                          })
-                        }
-                        aria-label="Strikethrough"
-                      >
-                        <Strikethrough className="size-4" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Text Alignment</Label>
-                    <div className="flex gap-1">
-                      <Button
-                        variant={settings.textAlignment.position === "left" ? "default" : "outline"}
-                        size="icon"
-                        onClick={() =>
-                          updateSettings("textAlignment", { ...settings.textAlignment, position: "left" })
-                        }
-                        aria-label="Align Left"
-                      >
-                        <AlignLeft className="size-4" />
-                      </Button>
-                      <Button
-                        variant={settings.textAlignment.position === "center" ? "default" : "outline"}
-                        size="icon"
-                        onClick={() =>
-                          updateSettings("textAlignment", { ...settings.textAlignment, position: "center" })
-                        }
-                        aria-label="Align Center"
-                      >
-                        <AlignCenter className="size-4" />
-                      </Button>
-                      <Button
-                        variant={settings.textAlignment.position === "right" ? "default" : "outline"}
-                        size="icon"
-                        onClick={() =>
-                          updateSettings("textAlignment", { ...settings.textAlignment, position: "right" })
-                        }
-                        aria-label="Align Right"
-                      >
-                        <AlignRight className="size-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Font Family with ScrollArea */}
-              <div className="space-y-2">
-                <Label>Font Family</Label>
-                <ScrollArea className="h-40 rounded-md border p-2">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                    {FONT_OPTIONS.map((font) => (
-                      <Button
-                        key={font}
-                        variant={settings.font === font ? "chipActive" : "chip"}
-                        size="sm"
-                        onClick={() => updateSettings("font", font)}
-                        className="justify-start text-sm px-3"
-                        style={{ fontFamily: font }}
-                      >
-                        {font}
-                      </Button>
-                    ))}
-                  </div>
-                </ScrollArea>
-              </div>
-
-              {/* Size Presets and Sliders */}
-              <div className="space-y-3">
-                <div>
-                  <Label className="mb-2 block">Text Size</Label>
-                  <div className="flex gap-2">
-                    {(["small", "medium", "large"] as const).map((preset) => (
-                      <Button
-                        key={preset}
-                        variant={settings.textSize.preset === preset ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => handlePresetChange(preset)}
-                        className="flex-1 capitalize"
-                      >
-                        {preset}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <Label>Font Size: {settings.textSize.fontSize}px</Label>
-                  <Slider
-                    value={[settings.textSize.fontSize]}
-                    onValueChange={(values) => {
-                      const v = Array.isArray(values) ? values[0] : values;
-                      updateSettings("textSize", { ...settings.textSize, fontSize: v, preset: "medium" });
-                    }}
-                    min={8}
-                    max={48}
-                    step={1}
-                    className="mt-2"
-                  />
-                </div>
-                <div>
-                  <Label>Text Margin: {settings.textAlignment.margin}px</Label>
-                  <Slider
-                    value={[settings.textAlignment.margin]}
-                    onValueChange={(values) => {
-                      const v = Array.isArray(values) ? values[0] : values;
-                      updateSettings("textAlignment", { ...settings.textAlignment, margin: v });
-                    }}
-                    min={0}
-                    max={20}
-                    step={1}
-                    className="mt-2"
-                  />
-                </div>
-              </div>
-            </div>
+          <Input
+            id="barcode-value"
+            value={settings.value}
+            onChange={(event) => updateSettings("value", event.target.value)}
+            placeholder="Enter barcode value..."
+            aria-invalid={validation.variant === "error"}
+            className={
+              validation.variant === "error"
+                ? "border-destructive focus-visible:ring-destructive/20"
+                : ""
+            }
+          />
+          {validation.message && (
+            <output
+              className={`block text-xs ${
+                validation.variant === "error"
+                  ? "text-destructive"
+                  : "text-muted-foreground"
+              }`}
+            >
+              {validation.message}
+            </output>
           )}
         </div>
-      </div>
-    </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="barcode-format">Format</Label>
+          <Select
+            items={BARCODE_FORMATS}
+            value={settings.format}
+            onValueChange={(value) => handleFormatChange(value)}
+          >
+            <SelectTrigger id="barcode-format" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {BARCODE_FORMATS.map((format) => (
+                <SelectItem key={format.value} value={format.value}>
+                  {format.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </WorkspaceSection>
+
+      <WorkspaceSection
+        title="Size"
+        description="Bar width and height change the print footprint."
+      >
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>
+              Bar width{" "}
+              <span className="font-mono text-muted-foreground">
+                {settings.width}
+              </span>
+            </Label>
+            <Slider
+              aria-label="Barcode bar width"
+              value={[settings.width]}
+              onValueChange={(values) => {
+                const value = Array.isArray(values) ? values[0] : values;
+                updateSettings("width", value);
+              }}
+              min={1}
+              max={5}
+              step={0.5}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>
+              Height{" "}
+              <span className="font-mono text-muted-foreground">
+                {settings.height}px
+              </span>
+            </Label>
+            <Slider
+              aria-label="Barcode height"
+              value={[settings.height]}
+              onValueChange={(values) => {
+                const value = Array.isArray(values) ? values[0] : values;
+                updateSettings("height", value);
+              }}
+              min={30}
+              max={200}
+              step={1}
+            />
+          </div>
+          <div className="col-span-2 space-y-2">
+            <Label>
+              Margin{" "}
+              <span className="font-mono text-muted-foreground">
+                {settings.margin}px
+              </span>
+            </Label>
+            <Slider
+              aria-label="Barcode margin"
+              value={[settings.margin]}
+              onValueChange={(values) => {
+                const value = Array.isArray(values) ? values[0] : values;
+                updateSettings("margin", value);
+              }}
+              min={0}
+              max={50}
+              step={1}
+            />
+          </div>
+        </div>
+      </WorkspaceSection>
+
+      <WorkspaceSection
+        title="Colors"
+        description="Use a dark line color on a light background."
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <ColorField
+            label="Background"
+            value={settings.backgroundColor}
+            onChange={(value) => updateSettings("backgroundColor", value)}
+          />
+          <ColorField
+            label="Line color"
+            value={settings.lineColor}
+            onChange={(value) => updateSettings("lineColor", value)}
+          />
+        </div>
+      </WorkspaceSection>
+
+      <WorkspaceSection
+        title="Text"
+        description="Show the encoded value under the bars."
+        action={
+          <Switch
+            checked={settings.showText}
+            onCheckedChange={(checked) => updateSettings("showText", checked)}
+            aria-label="Show barcode text"
+          />
+        }
+      >
+        {settings.showText ? (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>Style</Label>
+                <div className="flex gap-1">
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    aria-label="Bold"
+                    aria-pressed={settings.textStyle.bold}
+                    variant={settings.textStyle.bold ? "default" : "outline"}
+                    onClick={() =>
+                      updateSettings("textStyle", {
+                        ...settings.textStyle,
+                        bold: !settings.textStyle.bold,
+                      })
+                    }
+                  >
+                    <Bold className="size-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    aria-label="Italic"
+                    aria-pressed={settings.textStyle.italic}
+                    variant={settings.textStyle.italic ? "default" : "outline"}
+                    onClick={() =>
+                      updateSettings("textStyle", {
+                        ...settings.textStyle,
+                        italic: !settings.textStyle.italic,
+                      })
+                    }
+                  >
+                    <Italic className="size-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    aria-label="Underline"
+                    aria-pressed={settings.textStyle.underline}
+                    variant={
+                      settings.textStyle.underline ? "default" : "outline"
+                    }
+                    onClick={() =>
+                      updateSettings("textStyle", {
+                        ...settings.textStyle,
+                        underline: !settings.textStyle.underline,
+                      })
+                    }
+                  >
+                    <Underline className="size-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    aria-label="Strikethrough"
+                    aria-pressed={settings.textStyle.strikethrough}
+                    variant={
+                      settings.textStyle.strikethrough
+                        ? "default"
+                        : "outline"
+                    }
+                    onClick={() =>
+                      updateSettings("textStyle", {
+                        ...settings.textStyle,
+                        strikethrough: !settings.textStyle.strikethrough,
+                      })
+                    }
+                  >
+                    <Strikethrough className="size-4" />
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Alignment</Label>
+                <div className="flex gap-1">
+                  {[
+                    { value: "left" as const, icon: AlignLeft, label: "Align left" },
+                    { value: "center" as const, icon: AlignCenter, label: "Align center" },
+                    { value: "right" as const, icon: AlignRight, label: "Align right" },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Button
+                        key={item.value}
+                        type="button"
+                        size="icon-sm"
+                        aria-label={item.label}
+                        aria-pressed={
+                          settings.textAlignment.position === item.value
+                        }
+                        variant={
+                          settings.textAlignment.position === item.value
+                            ? "default"
+                            : "outline"
+                        }
+                        onClick={() =>
+                          updateSettings("textAlignment", {
+                            ...settings.textAlignment,
+                            position: item.value,
+                          })
+                        }
+                      >
+                        <Icon className="size-4" />
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Font</Label>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {FONT_OPTIONS.map((font) => (
+                  <Button
+                    key={font}
+                    type="button"
+                    size="sm"
+                    variant={settings.font === font ? "chipActive" : "chip"}
+                    onClick={() => updateSettings("font", font)}
+                    className="justify-start px-3"
+                    style={{ fontFamily: font }}
+                  >
+                    {font}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <Label>Size preset</Label>
+                <div className="mt-2 flex gap-2">
+                  {(["small", "medium", "large"] as const).map((preset) => (
+                    <Button
+                      key={preset}
+                      type="button"
+                      size="sm"
+                      aria-pressed={settings.textSize.preset === preset}
+                      variant={
+                        settings.textSize.preset === preset
+                          ? "default"
+                          : "outline"
+                      }
+                      onClick={() => handlePresetChange(preset)}
+                      className="flex-1 capitalize"
+                    >
+                      {preset}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>
+                  Font size{" "}
+                  <span className="font-mono text-muted-foreground">
+                    {settings.textSize.fontSize}px
+                  </span>
+                </Label>
+                <Slider
+                  aria-label="Barcode font size"
+                  value={[settings.textSize.fontSize]}
+                  onValueChange={(values) => {
+                    const value = Array.isArray(values) ? values[0] : values;
+                    updateSettings("textSize", {
+                      ...settings.textSize,
+                      fontSize: value,
+                      preset: "medium",
+                    });
+                  }}
+                  min={8}
+                  max={48}
+                  step={1}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>
+                  Text margin{" "}
+                  <span className="font-mono text-muted-foreground">
+                    {settings.textAlignment.margin}px
+                  </span>
+                </Label>
+                <Slider
+                  aria-label="Barcode text margin"
+                  value={[settings.textAlignment.margin]}
+                  onValueChange={(values) => {
+                    const value = Array.isArray(values) ? values[0] : values;
+                    updateSettings("textAlignment", {
+                      ...settings.textAlignment,
+                      margin: value,
+                    });
+                  }}
+                  min={0}
+                  max={20}
+                  step={1}
+                />
+              </div>
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            The barcode shows only the bars.
+          </p>
+        )}
+      </WorkspaceSection>
+    </>
+  );
+
+  return (
+    <Workspace
+      title="Barcode"
+      description="Encode a value with the right symbology for retail, logistics, or internal IDs."
+      action={
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={resetSettings}
+          className="ml-auto"
+        >
+          <RotateCcw className="size-4" />
+          Reset
+        </Button>
+      }
+      previewLabel="Live preview"
+      preview={preview}
+      controls={controls}
+    />
   );
 };

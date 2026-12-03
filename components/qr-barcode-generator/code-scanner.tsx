@@ -3,18 +3,46 @@
 import * as React from "react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Upload,
+  Camera,
   Copy,
   ExternalLink,
-  X,
   ScanLine,
+  Upload,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Workspace, WorkspaceSection } from "@/components/workspace";
+
+const clearScanner = (scanner: Html5Qrcode): void => {
+  try {
+    scanner.clear();
+  } catch {
+    // the scanner element may already be gone
+  }
+};
+
+const isUrl = (text: string): boolean => {
+  try {
+    const url = new URL(text);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+const SUPPORTED_FORMATS: Html5QrcodeSupportedFormats[] = [
+  Html5QrcodeSupportedFormats.QR_CODE,
+  Html5QrcodeSupportedFormats.CODE_128,
+  Html5QrcodeSupportedFormats.CODE_39,
+  Html5QrcodeSupportedFormats.EAN_13,
+  Html5QrcodeSupportedFormats.EAN_8,
+  Html5QrcodeSupportedFormats.UPC_A,
+  Html5QrcodeSupportedFormats.UPC_E,
+  Html5QrcodeSupportedFormats.ITF,
+  Html5QrcodeSupportedFormats.CODABAR,
+];
 
 interface ScanResult {
   text: string;
@@ -22,68 +50,155 @@ interface ScanResult {
   timestamp: Date;
 }
 
+interface CameraScannerProps {
+  onResult: (text: string, format: string) => void;
+  onError: (message: string) => void;
+}
+
+const CameraScanner = ({ onResult, onError }: CameraScannerProps) => {
+  const scannerRef = React.useRef<Html5Qrcode | null>(null);
+  const handledRef = React.useRef(false);
+  const [isStarting, setIsStarting] = React.useState(true);
+  const elementId = React.useId().replace(/:/g, "");
+
+  React.useEffect(() => {
+    const scanner = new Html5Qrcode(elementId, {
+      formatsToSupport: SUPPORTED_FORMATS,
+      verbose: false,
+    });
+    scannerRef.current = scanner;
+    let cancelled = false;
+
+    scanner
+      .start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        (decodedText, result) => {
+          if (cancelled || handledRef.current) return;
+          handledRef.current = true;
+          onResult(
+            decodedText,
+            result.result.format?.formatName ?? "Camera scan"
+          );
+        },
+        () => {}
+      )
+      .catch(() => {
+        if (!cancelled) {
+          onError("Camera unavailable. Allow camera access, then try again.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsStarting(false);
+      });
+
+    return () => {
+      cancelled = true;
+      scannerRef.current = null;
+      try {
+        scanner
+          .stop()
+          .catch(() => {})
+          .finally(() => clearScanner(scanner));
+      } catch {
+        clearScanner(scanner);
+      }
+    };
+  }, [elementId, onError, onResult]);
+
+  return (
+    <div className="space-y-2">
+      <div
+        id={elementId}
+        className="aspect-square w-full overflow-hidden rounded-xl border border-border/70 bg-black [&_video]:size-full [&_video]:object-cover"
+      />
+      <p aria-live="polite" className="text-xs text-muted-foreground">
+        {isStarting
+          ? "Starting camera..."
+          : "Point the camera at a QR code or barcode."}
+      </p>
+    </div>
+  );
+};
+
 export const CodeScanner = () => {
   const [scanResult, setScanResult] = React.useState<ScanResult | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
+  const [isScanning, setIsScanning] = React.useState(false);
+  const [showCamera, setShowCamera] = React.useState(false);
   const scannerRef = React.useRef<Html5Qrcode | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleCameraResult = React.useCallback((text: string, format: string) => {
+    setScanResult({ text, format, timestamp: new Date() });
+    setError(null);
+    setIsScanning(false);
+    setShowCamera(false);
+    toast.success("Code scanned successfully!");
+  }, []);
+
+  const handleCameraError = React.useCallback((message: string) => {
+    setError(message);
+    setShowCamera(false);
+    toast.error("Could not start camera");
+  }, []);
+
+  React.useEffect(
+    () => () => {
+      try {
+        scannerRef.current?.clear();
+      } catch {
+        // the hidden scanner element may already be gone
+      }
+      scannerRef.current = null;
+    },
+    []
+  );
 
   const handleFileUpload = async (file: File) => {
     setError(null);
     setScanResult(null);
+    setShowCamera(false);
 
     if (!file.type.startsWith("image/")) {
-      setError("Please upload an image file");
+      setError("Choose an image file to scan.");
       toast.error("Invalid file type");
       return;
     }
 
+    setIsScanning(true);
     try {
       if (!scannerRef.current) {
         scannerRef.current = new Html5Qrcode("qr-reader-hidden", {
-          formatsToSupport: [
-            Html5QrcodeSupportedFormats.QR_CODE,
-            Html5QrcodeSupportedFormats.CODE_128,
-            Html5QrcodeSupportedFormats.CODE_39,
-            Html5QrcodeSupportedFormats.EAN_13,
-            Html5QrcodeSupportedFormats.EAN_8,
-            Html5QrcodeSupportedFormats.UPC_A,
-            Html5QrcodeSupportedFormats.UPC_E,
-            Html5QrcodeSupportedFormats.ITF,
-            Html5QrcodeSupportedFormats.CODABAR,
-          ],
+          formatsToSupport: SUPPORTED_FORMATS,
           verbose: false,
         });
       }
 
-      const result = await scannerRef.current.scanFile(file, true);
+      const result = await scannerRef.current.scanFileV2(file, true);
       setScanResult({
-        text: result,
-        format: "Image Scan",
+        text: result.decodedText,
+        format: result.result.format?.formatName ?? "Image scan",
         timestamp: new Date(),
       });
       toast.success("Code scanned successfully!");
-    } catch (err) {
-      console.error("File scan error:", err);
-      setError("No barcode or QR code found in the image");
+    } catch (scanError) {
+      console.error("File scan error:", scanError);
+      setError("No barcode or QR code found in that image.");
       toast.error("No code found in image");
+    } finally {
+      setIsScanning(false);
     }
   };
 
   const handleCopyResult = async () => {
-    if (scanResult) {
+    if (!scanResult) return;
+    try {
       await navigator.clipboard.writeText(scanResult.text);
       toast.success("Copied to clipboard!");
-    }
-  };
-
-  const isUrl = (text: string) => {
-    try {
-      new URL(text);
-      return true;
     } catch {
-      return false;
+      toast.error("Could not copy the result");
     }
   };
 
@@ -96,163 +211,198 @@ export const CodeScanner = () => {
   const handleClearResult = () => {
     setScanResult(null);
     setError(null);
+    setIsScanning(false);
   };
 
-  return (
-    <div className="space-y-6">
-      {/* <Label className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-        Code Scanner
-      </Label> */}
+  const preview = (
+    <>
+      {isScanning && (
+        <output
+          aria-live="polite"
+          className="block rounded-2xl border border-border/70 bg-background p-4"
+        >
+          <div className="flex items-center gap-3">
+            <div className="size-10 shrink-0 rounded-xl bg-muted animate-pulse" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="h-3 w-24 rounded bg-muted animate-pulse" />
+              <div className="h-3 w-full rounded bg-muted animate-pulse" />
+              <div className="h-3 w-2/3 rounded bg-muted animate-pulse" />
+            </div>
+          </div>
+          <p className="mt-3 text-sm text-muted-foreground">Reading the image...</p>
+        </output>
+      )}
 
-      {/* Scanner Area */}
-      <div className="w-full max-w-5xl lg:max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Upload Section */}
-        <div className="space-y-4">
-
-          <Input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) handleFileUpload(file);
-            }}
-            className="hidden"
-          />
-
-          <Label className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-            Upload Image
-          </Label>
-
-          {/* Upload Info */}
-          <Card
-            className={cn(
-              // remove Card's base ring so our dashed border is not overlapped
-              "ring-0 p-6 border-[2.5px] border-dashed border-muted cursor-pointer flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition duration-150 ease-in-out transform",
-              isDragging
-                ? "border-primary/80 bg-primary/5 shadow-sm scale-105 ring-0"
-                : "hover:border-primary/80 hover:bg-primary/5 hover:shadow-sm"
-            )}
-            role="button"
-            tabIndex={0}
-            onClick={() => fileInputRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") fileInputRef.current?.click();
-            }}
-            onDragEnter={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => {
-              setIsDragging(false);
-            }}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-              const file = e.dataTransfer?.files?.[0];
-              if (file) handleFileUpload(file);
-            }}
-          >
-            <div className="flex flex-col items-center justify-center text-center">
-              <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4">
-                <Upload className="size-8 text-muted-foreground" />
-              </div>
-              <h4 className="font-medium mb-1">Upload Image</h4>
-              <p className="text-sm text-muted-foreground">
-                Drag and drop an image here, or click anywhere in this box to upload
+      {error && !isScanning && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-destructive/25 bg-destructive/5 p-4"
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-destructive/10">
+              <X className="size-5 text-destructive" />
+            </div>
+            <div>
+              <h3 className="text-sm font-medium text-destructive">Scan failed</h3>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {error}
               </p>
             </div>
-          </Card>
+          </div>
         </div>
+      )}
 
-        {/* Result Section */}
-        <div className="space-y-4">
-          <Label className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-            Scan Result
-          </Label>
-
-          {error && (
-            <Card className="p-4 border-destructive/50 bg-destructive/5">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center shrink-0">
-                  <X className="size-5 text-destructive" />
-                </div>
-                <div>
-                  <h4 className="font-medium text-destructive">Scan Failed</h4>
-                  <p className="text-sm text-muted-foreground mt-1">{error}</p>
-                </div>
+      {scanResult && !isScanning && (
+        <div
+          aria-live="polite"
+          className="rounded-2xl border border-border/70 bg-background p-4 shadow-sm"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                  {scanResult.format}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {scanResult.timestamp.toLocaleTimeString()}
+                </span>
               </div>
-            </Card>
-          )}
+              <p className="mt-3 break-all font-mono text-sm leading-relaxed">
+                {scanResult.text}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={handleClearResult}
+              aria-label="Clear result"
+            >
+              <X className="size-4" />
+            </Button>
+          </div>
 
-          {scanResult && (
-            <Card className="p-4 border-primary/50 bg-primary/5">
-              <div className="space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 flex-1 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                      <ScanLine className="size-5 text-primary" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                          {scanResult.format}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {scanResult.timestamp.toLocaleTimeString()}
-                        </span>
-                      </div>
-                      <p className="font-mono text-sm break-all">{scanResult.text}</p>
-                    </div>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={handleClearResult}
-                    aria-label="Clear result"
-                  >
-                    <X className="size-4" />
-                  </Button>
-                </div>
-
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={handleCopyResult} className="flex-1">
-                    <Copy className="size-4" />
-                    Copy
-                  </Button>
-                  {isUrl(scanResult.text) && (
-                    <Button variant="outline" size="sm" onClick={handleOpenUrl} className="flex-1">
-                      <ExternalLink className="size-4" />
-                      Open URL
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </Card>
-          )}
-
-          {!scanResult && !error && (
-            <Card className="p-6 border-dashed">
-              <div className="flex flex-col items-center justify-center text-center">
-                <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4">
-                  <ScanLine className="size-8 text-muted-foreground" />
-                </div>
-                <h4 className="font-medium mb-1">No Result Yet</h4>
-                <p className="text-sm text-muted-foreground">
-                  Upload an image with a barcode or QR code to see the result here
-                </p>
-              </div>
-            </Card>
-          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button size="sm" onClick={handleCopyResult}>
+              <Copy className="size-4" />
+              Copy
+            </Button>
+            {isUrl(scanResult.text) && (
+              <Button variant="outline" size="sm" onClick={handleOpenUrl}>
+                <ExternalLink className="size-4" />
+                Open URL
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
+      {!scanResult && !error && !isScanning && (
+        <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-background/60 p-8 text-center">
+          <div className="flex size-14 items-center justify-center rounded-2xl bg-muted">
+            <ScanLine className="size-7 text-muted-foreground" />
+          </div>
+          <h3 className="mt-4 text-sm font-medium">Nothing scanned yet</h3>
+          <p className="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">
+            Use the camera or choose an image to read a QR code or barcode.
+          </p>
+        </div>
+      )}
+    </>
+  );
+
+  const controls = (
+    <>
+      <WorkspaceSection
+        title="Camera"
+        description="Use the rear camera on this device."
+      >
+        <Button
+          type="button"
+          className="w-full"
+          variant={showCamera ? "outline" : "default"}
+          onClick={() => {
+            setError(null);
+            setShowCamera((visible) => !visible);
+          }}
+        >
+          <Camera className="size-4" />
+          {showCamera ? "Stop camera" : "Scan with camera"}
+        </Button>
+        {showCamera && (
+          <CameraScanner
+            onResult={handleCameraResult}
+            onError={handleCameraError}
+          />
+        )}
+      </WorkspaceSection>
+
+      <WorkspaceSection
+        title="Image"
+        description="Drop a screenshot or photo with a code."
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void handleFileUpload(file);
+          }}
+          className="hidden"
+        />
+        <button
+          type="button"
+          aria-label="Upload an image to scan"
+          onClick={() => fileInputRef.current?.click()}
+          onDragEnter={(event) => {
+            event.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setIsDragging(false);
+            const file = event.dataTransfer?.files?.[0];
+            if (file) void handleFileUpload(file);
+          }}
+          className={cn(
+            "flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center transition-colors",
+            isDragging
+              ? "border-primary bg-primary/5"
+              : "border-border hover:border-primary/50"
+          )}
+        >
+          <Upload className="size-7 text-muted-foreground" />
+          <span className="text-sm font-medium">
+            Drop an image or choose a file
+          </span>
+          <span className="text-xs text-muted-foreground">
+            PNG, JPG, or WebP
+          </span>
+        </button>
+        <p className="text-xs text-muted-foreground">
+          Image scans run in your browser. Nothing is uploaded.
+        </p>
+      </WorkspaceSection>
+    </>
+  );
+
+  return (
+    <>
+      <Workspace
+        title="Scan"
+        description="Read a QR code or barcode from your camera or an image."
+        previewLabel="Result"
+        mobileOrder="controls-first"
+        preview={preview}
+        controls={controls}
+      />
       <div id="qr-reader-hidden" className="hidden" />
-    </div>
+    </>
   );
 };
-

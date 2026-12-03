@@ -21,7 +21,12 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <Button variant="ghost" size="icon" className="size-11">
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Change theme"
+        className="text-muted-foreground"
+      >
         <Sun className="size-5" />
       </Button>
     );
@@ -29,7 +34,16 @@ export function ThemeToggle() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-11" />}>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Change theme"
+            className="text-muted-foreground hover:text-foreground"
+          />
+        }
+      >
         {theme === "light" ? (
           <Sun className="size-5" />
         ) : theme === "dark" ? (
@@ -37,19 +51,18 @@ export function ThemeToggle() {
         ) : (
           <Monitor className="size-5" />
         )}
-        <span className="sr-only">Toggle theme</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => setTheme("light")}>
-          <Sun className="size-5 mr-2" />
+          <Sun className="size-4" />
           Light
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme("dark")}>
-          <Moon className="size-5 mr-2" />
+          <Moon className="size-4" />
           Dark
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme("system")}>
-          <Monitor className="size-5 mr-2" />
+          <Monitor className="size-4" />
           System
         </DropdownMenuItem>
       </DropdownMenuContent>
