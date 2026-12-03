@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "eslint",
+    "react",
+    "unicorn",
+    "typescript",
+    "oxc",
+    "import",
+    "vitest",
+    "jsx-a11y",
+    "nextjs",
+    "promise",
+    "node"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "rules": {
+    "no-console": "off",
+    "react/react-in-jsx-scope": "off",
+    "react/set-state-in-effect": "off"
+  },
+  "env": {
+    "browser": true,
+    "node": true,
+    "builtin": true
+  },
+  "ignorePatterns": [
+    ".next/**",
+    "node_modules/**",
+    "public/**",
+    "components/ui/**",
+    "next-env.d.ts",
+    "coverage/**",
+    ".playwright-cli/**"
+  ]
+}
