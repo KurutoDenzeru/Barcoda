@@ -1,22 +1,14 @@
-// Barcode Types
-export type BarcodeFormat =
-  | "CODE128"
-  | "CODE128A"
-  | "CODE128C"
-  | "EAN13"
-  | "EAN8"
-  | "UPC"
-  | "CODE39"
-  | "ITF14"
-  | "ITF"
-  | "MSI"
-  | "MSI10"
-  | "MSI11"
-  | "MSI1010"
-  | "MSI1110"
-  | "pharmacode"
-  | "codabar";
+import type { BarcodeFormat } from "@/lib/barcode";
+import {
+  defaultQRContent,
+  QR_CONTENT_TYPES,
+  QR_EXPIRY_OPTIONS,
+  type QRContentType,
+  type QRContentValues,
+  type QRExpiry,
+} from "@/lib/qr-content";
 
+// Barcode Types
 export interface BarcodeTextStyle {
   bold: boolean;
   italic: boolean;
@@ -65,7 +57,9 @@ export type QRCornerDotType = "dot" | "square";
 export type QRErrorCorrectionLevel = "L" | "M" | "Q" | "H";
 
 export interface QRSettings {
-  value: string;
+  contentType: QRContentType;
+  content: QRContentValues;
+  expiry: QRExpiry;
   width: number;
   height: number;
   margin: number;
@@ -113,7 +107,9 @@ export const defaultBarcodeSettings: BarcodeSettings = {
 };
 
 export const defaultQRSettings: QRSettings = {
-  value: "https://example.com",
+  contentType: "url",
+  content: defaultQRContent,
+  expiry: "never",
   width: 300,
   height: 300,
   margin: 10,
@@ -160,13 +156,6 @@ export const FONT_OPTIONS = [
   "Trebuchet MS",
   "Impact",
   "Comic Sans MS",
-  "Roboto",
-  "Open Sans",
-  "Lato",
-  "Montserrat",
-  "Poppins",
-  "Inter",
-  "Outfit",
 ];
 
 export const ERROR_CORRECTION_LEVELS: {
@@ -179,3 +168,63 @@ export const ERROR_CORRECTION_LEVELS: {
   { value: "Q", label: "Quartile", percentage: "~25%" },
   { value: "H", label: "High (Recommended)", percentage: "~30%" },
 ];
+
+const isBarcodeFormat = (value: unknown): value is BarcodeFormat =>
+  BARCODE_FORMATS.some((format) => format.value === value);
+
+const isQRContentType = (value: unknown): value is QRContentType =>
+  QR_CONTENT_TYPES.some((type) => type.value === value);
+
+const isQRExpiry = (value: unknown): value is QRExpiry =>
+  QR_EXPIRY_OPTIONS.some((option) => option.value === value);
+
+export const mergeBarcodeSettings = (stored: unknown): BarcodeSettings => {
+  if (!stored || typeof stored !== "object") return defaultBarcodeSettings;
+  const value = stored as Partial<BarcodeSettings>;
+
+  return {
+    ...defaultBarcodeSettings,
+    ...value,
+    format: isBarcodeFormat(value.format)
+      ? value.format
+      : defaultBarcodeSettings.format,
+    textStyle: {
+      ...defaultBarcodeSettings.textStyle,
+      ...(typeof value.textStyle === "object" && value.textStyle !== null
+        ? value.textStyle
+        : {}),
+    },
+    textAlignment: {
+      ...defaultBarcodeSettings.textAlignment,
+      ...(typeof value.textAlignment === "object" && value.textAlignment !== null
+        ? value.textAlignment
+        : {}),
+    },
+    textSize: {
+      ...defaultBarcodeSettings.textSize,
+      ...(typeof value.textSize === "object" && value.textSize !== null
+        ? value.textSize
+        : {}),
+    },
+  };
+};
+
+export const mergeQRSettings = (stored: unknown): QRSettings => {
+  if (!stored || typeof stored !== "object") return defaultQRSettings;
+  const value = stored as Partial<QRSettings>;
+
+  return {
+    ...defaultQRSettings,
+    ...value,
+    contentType: isQRContentType(value.contentType)
+      ? value.contentType
+      : defaultQRSettings.contentType,
+    expiry: isQRExpiry(value.expiry) ? value.expiry : defaultQRSettings.expiry,
+    content: {
+      ...defaultQRSettings.content,
+      ...(typeof value.content === "object" && value.content !== null
+        ? value.content
+        : {}),
+    },
+  };
+};
