@@ -6,13 +6,31 @@ import { BarcodeGenerator } from "./barcode-generator";
 import { QRCodeGenerator } from "./qr-generator";
 import { CodeScanner } from "./code-scanner";
 import { AppHeader } from "@/components/app-header";
-import { SiteFooter } from "@/components/site-footer";
+import { BrandIcon, type BrandName } from "@/components/brand-icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type WorkspaceTab = "qrcode" | "barcode" | "scan";
 
 const isWorkspaceTab = (value: string | null): value is WorkspaceTab =>
   value === "qrcode" || value === "barcode" || value === "scan";
+
+const SOCIAL_LINKS: { label: string; href: string; icon: BrandName }[] = [
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com/in/kurtcalacday/",
+    icon: "linkedin",
+  },
+  {
+    label: "Instagram",
+    href: "https://www.instagram.com/krtclcdy/",
+    icon: "instagram",
+  },
+  {
+    label: "GitHub",
+    href: "https://github.com/KurutoDenzeru",
+    icon: "github",
+  },
+];
 
 export const QRBarcodeGenerator = () => {
   const [activeTab, setActiveTab] = React.useState<WorkspaceTab>("qrcode");
@@ -123,7 +141,28 @@ export const QRBarcodeGenerator = () => {
         </Tabs>
       </main>
 
-      <SiteFooter onSelectTab={handleTabChange} />
+      <footer className="border-t border-border/80">
+        <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <p className="text-xs text-muted-foreground">
+            © 2026 Barcoda. KurutoDenzeru. All rights reserved.
+          </p>
+
+          <div className="flex items-center gap-1">
+            {SOCIAL_LINKS.map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                target="_blank"
+                rel="me noopener noreferrer"
+                aria-label={item.label}
+                className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                <BrandIcon name={item.icon} className="size-4" />
+              </a>
+            ))}
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };
