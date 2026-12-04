@@ -61,11 +61,11 @@ export function Workspace({
           className={cn(
             "min-w-0",
             controlsFirst ? "order-2" : "order-1",
-            "lg:order-2"
+            "lg:order-2 lg:self-center"
           )}
         >
-          <div className="p-3 lg:sticky lg:top-24">
-            <h3 className="mb-2 text-xs font-medium text-muted-foreground">
+          <div className="w-full p-3">
+            <h3 className="mb-2 text-xs font-medium text-muted-foreground lg:text-center">
               {previewLabel}
             </h3>
             {preview}
