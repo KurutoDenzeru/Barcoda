@@ -23,10 +23,18 @@ import {
   ChevronDown,
   Copy,
   Download,
+  Globe,
   ImageIcon,
+  Mail,
+  MessageSquare,
+  Phone,
   RotateCcw,
   Share2,
   Timer,
+  Type,
+  UserRound,
+  Wifi,
+  type LucideIcon,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -78,6 +86,16 @@ const CORNER_DOT_TYPES: { value: QRCornerDotType; label: string }[] = [
   { value: "dot", label: "Dot" },
 ];
 
+const CONTENT_TYPE_ICONS = {
+  url: Globe,
+  text: Type,
+  wifi: Wifi,
+  vcard: UserRound,
+  email: Mail,
+  sms: MessageSquare,
+  phone: Phone,
+} satisfies Record<QRContentType, LucideIcon>;
+
 const PREVIEW_SIZES = [300, 600, 1024, 2048];
 
 export const QRCodeGenerator = () => {
@@ -101,6 +119,7 @@ export const QRCodeGenerator = () => {
   const qrCodeRef = React.useRef<QRCodeStyling | null>(null);
   const logoInputRef = React.useRef<HTMLInputElement>(null);
 
+  const ContentTypeIcon = CONTENT_TYPE_ICONS[settings.contentType];
   const targetValue = buildQRValue(settings.contentType, settings.content);
   const isExpiring =
     settings.contentType === "url" && settings.expiry !== "never";
@@ -604,14 +623,19 @@ export const QRCodeGenerator = () => {
               }}
             >
               <SelectTrigger id="qr-content-type" className="w-full">
+                <ContentTypeIcon className="size-4 text-muted-foreground" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {QR_CONTENT_TYPES.map((type) => (
-                  <SelectItem key={type.value} value={type.value}>
-                    {type.label}
-                  </SelectItem>
-                ))}
+                {QR_CONTENT_TYPES.map((type) => {
+                  const Icon = CONTENT_TYPE_ICONS[type.value];
+                  return (
+                    <SelectItem key={type.value} value={type.value}>
+                      <Icon className="size-4 text-muted-foreground" />
+                      {type.label}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           </div>
@@ -981,7 +1005,7 @@ export const QRCodeGenerator = () => {
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Square dots and medium recovery are good defaults for most codes.
+            Square dots and high recovery are good defaults for most codes.
           </p>
         )}
       </WorkspaceSection>

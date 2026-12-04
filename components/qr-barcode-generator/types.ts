@@ -120,7 +120,7 @@ export const defaultQRSettings: QRSettings = {
   dotType: "square",
   cornerSquareType: "square",
   cornerDotType: "square",
-  errorCorrectionLevel: "M",
+  errorCorrectionLevel: "H",
   imageUrl: "",
   imageMargin: 5,
   borderRadius: 0,
