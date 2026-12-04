@@ -83,8 +83,7 @@ app/                        # Next.js App Router pages & layouts
   api/qr/link/route.ts      # Creates signed expiring links
   q/[token]/route.ts        # Redirects valid links and returns 410 when expired
 components/                 # Shared app shell and workspace primitives
-  app-header.tsx            # Sticky brand, mode switcher, and theme control
-  mode-switcher.tsx         # Desktop and mobile workspace modes
+  app-header.tsx            # Floating brand bar with GitHub and theme control
   workspace.tsx             # Two-column workspace with sticky preview
   color-field.tsx           # Shared color picker and hex input
 lib/                        # Utilities and testable helpers
@@ -95,7 +94,7 @@ lib/                        # Utilities and testable helpers
   utils.ts                  # DOM helpers
 ```
 
-Editor settings and the active workspace mode are stored in this browser's
+Editor settings and the active code tool are stored in this browser's
 `localStorage`. Use the Reset button to clear the editor state.
 
 ### Environment variables

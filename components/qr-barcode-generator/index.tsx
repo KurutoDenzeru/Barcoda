@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Barcode, Briefcase, Camera, Code, QrCode } from "lucide-react";
+import { Barcode, QrCode, Scan } from "lucide-react";
 import { BarcodeGenerator } from "./barcode-generator";
 import { QRCodeGenerator } from "./qr-generator";
 import { CodeScanner } from "./code-scanner";
 import { AppHeader } from "@/components/app-header";
-import type { AppMode } from "@/components/mode-switcher";
+import { BrandIcon } from "@/components/brand-icon";
 import {
   Tabs,
   TabsContent,
@@ -14,97 +14,60 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 
-type GeneratorKind = "qrcode" | "barcode";
+type WorkspaceTab = "qrcode" | "barcode" | "scan";
 
-const isAppMode = (value: string | null): value is AppMode =>
-  value === "generate" || value === "scan";
-
-const isGeneratorKind = (value: string | null): value is GeneratorKind =>
-  value === "qrcode" || value === "barcode";
+const isWorkspaceTab = (value: string | null): value is WorkspaceTab =>
+  value === "qrcode" || value === "barcode" || value === "scan";
 
 export const QRBarcodeGenerator = () => {
-  const [mode, setMode] = React.useState<AppMode>("generate");
-  const [kind, setKind] = React.useState<GeneratorKind>("qrcode");
+  const [activeTab, setActiveTab] = React.useState<WorkspaceTab>("qrcode");
 
   React.useEffect(() => {
     try {
-      const storedMode = localStorage.getItem("barcoda_mode");
-      const storedKind = localStorage.getItem("barcoda_generator");
+      const storedTab = localStorage.getItem("barcoda_tab");
+      const legacyKind = localStorage.getItem("barcoda_generator");
+      const legacyMode = localStorage.getItem("barcoda_mode");
+      const legacyTab = localStorage.getItem("barcoda_activeTab");
 
-      if (isAppMode(storedMode)) {
-        setMode(storedMode);
-      }
-      if (isGeneratorKind(storedKind)) {
-        setKind(storedKind);
-      }
+      if (isWorkspaceTab(storedTab)) {
+        setActiveTab(storedTab);
+      } else {
+        let nextTab: WorkspaceTab | null = null;
 
-      if (!isAppMode(storedMode)) {
-        const legacyTab = localStorage.getItem("barcoda_activeTab");
-        if (legacyTab === "scan") {
-          setMode("scan");
-        } else if (isGeneratorKind(legacyTab)) {
-          setMode("generate");
-          setKind(legacyTab);
+        if (legacyMode === "scan") {
+          nextTab = "scan";
+        } else if (isWorkspaceTab(legacyKind)) {
+          nextTab = legacyKind;
+        } else if (isWorkspaceTab(legacyTab)) {
+          nextTab = legacyTab;
         }
-        localStorage.removeItem("barcoda_activeTab");
+
+        if (nextTab) {
+          setActiveTab(nextTab);
+          localStorage.setItem("barcoda_tab", nextTab);
+        }
       }
+
+      localStorage.removeItem("barcoda_generator");
+      localStorage.removeItem("barcoda_mode");
+      localStorage.removeItem("barcoda_activeTab");
     } catch {
       // ignore localStorage errors
     }
   }, []);
 
-  const handleModeChange = (nextMode: AppMode) => {
-    setMode(nextMode);
+  const handleTabChange = (nextTab: WorkspaceTab) => {
+    setActiveTab(nextTab);
     try {
-      localStorage.setItem("barcoda_mode", nextMode);
+      localStorage.setItem("barcoda_tab", nextTab);
     } catch {
       // ignore localStorage errors
     }
-  };
-
-  const handleKindChange = (nextKind: GeneratorKind) => {
-    setKind(nextKind);
-    try {
-      localStorage.setItem("barcoda_generator", nextKind);
-    } catch {
-      // ignore localStorage errors
-    }
-  };
-
-  const renderWorkspace = () => {
-    if (mode === "scan") return <CodeScanner />;
-
-    return (
-      <Tabs
-        value={kind}
-        onValueChange={(value) => {
-          if (isGeneratorKind(value)) handleKindChange(value);
-        }}
-        className="gap-0"
-      >
-        <TabsList className="mb-4 self-start border border-border/80 bg-muted/40">
-          <TabsTrigger value="qrcode">
-            <QrCode className="size-4" />
-            QR code
-          </TabsTrigger>
-          <TabsTrigger value="barcode">
-            <Barcode className="size-4" />
-            Barcode
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="qrcode">
-          <QRCodeGenerator />
-        </TabsContent>
-        <TabsContent value="barcode">
-          <BarcodeGenerator />
-        </TabsContent>
-      </Tabs>
-    );
   };
 
   return (
     <div className="min-h-[100dvh] bg-background">
-      <AppHeader activeMode={mode} onModeChange={handleModeChange} />
+      <AppHeader />
 
       <main className="mx-auto w-full max-w-[1400px] px-4 pb-16 pt-8 sm:px-6 lg:px-8">
         <div className="mb-8 md:mb-10">
@@ -117,12 +80,49 @@ export const QRBarcodeGenerator = () => {
           </p>
         </div>
 
-        <div
-          key={mode}
-          className="animate-in fade-in-0 slide-in-from-bottom-2 duration-300"
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => {
+            if (isWorkspaceTab(value)) handleTabChange(value);
+          }}
+          className="gap-0"
         >
-          {renderWorkspace()}
-        </div>
+          <TabsList
+            aria-label="Code tools"
+            className="mb-4 w-full border border-border/80 bg-muted/40 sm:w-fit sm:self-start"
+          >
+            <TabsTrigger value="qrcode">
+              <QrCode className="size-4" />
+              QR code
+            </TabsTrigger>
+            <TabsTrigger value="barcode">
+              <Barcode className="size-4" />
+              Barcode
+            </TabsTrigger>
+            <TabsTrigger value="scan">
+              <Scan className="size-4" />
+              Scan
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent
+            value="qrcode"
+            className="animate-in fade-in-0 duration-200"
+          >
+            <QRCodeGenerator />
+          </TabsContent>
+          <TabsContent
+            value="barcode"
+            className="animate-in fade-in-0 duration-200"
+          >
+            <BarcodeGenerator />
+          </TabsContent>
+          <TabsContent
+            value="scan"
+            className="animate-in fade-in-0 duration-200"
+          >
+            <CodeScanner />
+          </TabsContent>
+        </Tabs>
       </main>
 
       <footer className="border-t border-border/80">
@@ -139,29 +139,29 @@ export const QRBarcodeGenerator = () => {
             <a
               href="https://www.linkedin.com/in/kurtcalacday/"
               target="_blank"
-              rel="noopener noreferrer"
+              rel="me noopener noreferrer"
               aria-label="LinkedIn"
               className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
-              <Briefcase className="size-4" />
+              <BrandIcon name="linkedin" className="size-4" />
             </a>
             <a
               href="https://www.instagram.com/krtclcdy/"
               target="_blank"
-              rel="noopener noreferrer"
+              rel="me noopener noreferrer"
               aria-label="Instagram"
               className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
-              <Camera className="size-4" />
+              <BrandIcon name="instagram" className="size-4" />
             </a>
             <a
               href="https://github.com/KurutoDenzeru/Barcoda"
               target="_blank"
-              rel="noopener noreferrer"
+              rel="me noopener noreferrer"
               aria-label="GitHub"
               className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
-              <Code className="size-4" />
+              <BrandIcon name="github" className="size-4" />
             </a>
           </div>
         </div>
