@@ -1,0 +1,25 @@
+{
+  "printWidth": 80,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": false,
+  "trailingComma": "es5",
+  "bracketSpacing": true,
+  "arrowParens": "always",
+  "ignorePatterns": [
+    ".next/**",
+    "node_modules/**",
+    "public/**",
+    "coverage/**",
+    ".playwright-cli/**",
+    "components/ui/**",
+    "next-env.d.ts",
+    "package.json",
+    "tsconfig.json",
+    "components.json",
+    "*.config.ts",
+    "*.config.mjs",
+    "**/*.md"
+  ]
+}
