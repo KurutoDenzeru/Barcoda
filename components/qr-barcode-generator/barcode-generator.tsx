@@ -376,7 +376,7 @@ export const BarcodeGenerator = () => {
 
   const preview = (
     <>
-      <div className="w-full overflow-auto rounded-2xl border border-border/70 bg-white p-4 shadow-sm">
+      <div className="w-full overflow-auto rounded-xl border border-border/70 bg-white p-3 shadow-sm">
         {hasValue ? (
           <svg ref={svgRef} className="mx-auto block max-w-full" />
         ) : (
@@ -388,7 +388,7 @@ export const BarcodeGenerator = () => {
         )}
       </div>
 
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
+      <div className="mt-3 flex flex-wrap justify-center gap-1">
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={!hasValue}
@@ -445,7 +445,7 @@ export const BarcodeGenerator = () => {
       </div>
 
       {generationError && (
-        <p role="alert" className="mt-4 text-center text-sm text-destructive">
+        <p role="alert" className="mt-3 text-center text-sm text-destructive">
           {generationError}
         </p>
       )}
@@ -457,79 +457,87 @@ export const BarcodeGenerator = () => {
       <WorkspaceSection
         title="Content"
         description="Enter a value and choose the symbology."
+        className="lg:col-span-2"
       >
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Label htmlFor="barcode-value">Value</Label>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Format guidance"
-                    className="text-muted-foreground"
-                  />
-                }
-              >
-                <Info className="size-4" />
-              </TooltipTrigger>
-              <TooltipContent side="right" align="start" className="max-w-sm text-left">
-                <p className="text-xs leading-relaxed">{formatTip}</p>
-              </TooltipContent>
-            </Tooltip>
-          </div>
-          <Input
-            id="barcode-value"
-            value={settings.value}
-            onChange={(event) => updateSettings("value", event.target.value)}
-            placeholder="Enter barcode value..."
-            aria-invalid={validation.variant === "error"}
-            className={
-              validation.variant === "error"
-                ? "border-destructive focus-visible:ring-destructive/20"
-                : ""
-            }
-          />
-          {validation.message && (
-            <output
-              className={`block text-xs ${
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_14rem] md:items-start">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="barcode-value">Value</Label>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Format guidance"
+                      className="text-muted-foreground"
+                    />
+                  }
+                >
+                  <Info className="size-4" />
+                </TooltipTrigger>
+                <TooltipContent
+                  side="right"
+                  align="start"
+                  className="max-w-sm text-left"
+                >
+                  <p className="text-xs leading-relaxed">{formatTip}</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
+            <Input
+              id="barcode-value"
+              value={settings.value}
+              onChange={(event) => updateSettings("value", event.target.value)}
+              placeholder="Enter barcode value..."
+              aria-invalid={validation.variant === "error"}
+              className={
                 validation.variant === "error"
-                  ? "text-destructive"
-                  : "text-muted-foreground"
-              }`}
-            >
-              {validation.message}
-            </output>
-          )}
-        </div>
+                  ? "border-destructive focus-visible:ring-destructive/20"
+                  : ""
+              }
+            />
+            {validation.message && (
+              <output
+                className={`block text-xs ${
+                  validation.variant === "error"
+                    ? "text-destructive"
+                    : "text-muted-foreground"
+                }`}
+              >
+                {validation.message}
+              </output>
+            )}
+          </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="barcode-format">Format</Label>
-          <Select
-            items={BARCODE_FORMATS}
-            value={settings.format}
-            onValueChange={(value) => handleFormatChange(value)}
-          >
-            <SelectTrigger id="barcode-format" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {BARCODE_FORMATS.map((format) => (
-                <SelectItem key={format.value} value={format.value}>
-                  {format.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="space-y-2">
+            <Label htmlFor="barcode-format">Format</Label>
+            <Select
+              items={BARCODE_FORMATS}
+              value={settings.format}
+              onValueChange={(value) => handleFormatChange(value)}
+            >
+              <SelectTrigger id="barcode-format" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {BARCODE_FORMATS.map((format) => (
+                  <SelectItem key={format.value} value={format.value}>
+                    {format.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </WorkspaceSection>
 
       <WorkspaceSection
         title="Size"
         description="Bar width and height change the print footprint."
+        className="lg:col-span-2"
       >
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="space-y-2">
             <Label>
               Bar width{" "}
@@ -568,7 +576,7 @@ export const BarcodeGenerator = () => {
               step={1}
             />
           </div>
-          <div className="col-span-2 space-y-2">
+          <div className="space-y-2">
             <Label>
               Margin{" "}
               <span className="font-mono text-muted-foreground">
@@ -593,6 +601,7 @@ export const BarcodeGenerator = () => {
       <WorkspaceSection
         title="Colors"
         description="Use a dark line color on a light background."
+        className="lg:col-span-2"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <ColorField
@@ -611,6 +620,7 @@ export const BarcodeGenerator = () => {
       <WorkspaceSection
         title="Text"
         description="Show the encoded value under the bars."
+        className="lg:col-span-2"
         action={
           <Switch
             checked={settings.showText}

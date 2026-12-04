@@ -69,17 +69,7 @@ export const QRBarcodeGenerator = () => {
     <div className="min-h-[100dvh] bg-background">
       <AppHeader />
 
-      <main className="mx-auto w-full max-w-[1400px] px-4 pb-16 pt-8 sm:px-6 lg:px-8">
-        <div className="mb-8 md:mb-10">
-          <h1 className="max-w-2xl text-balance text-3xl font-semibold tracking-tight md:text-4xl lg:text-5xl">
-            Create a code. Scan it anywhere.
-          </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground md:text-base">
-            Build QR codes and barcodes, style them for print, and scan codes
-            with a camera or image.
-          </p>
-        </div>
-
+      <main className="mx-auto w-full max-w-[1400px] px-4 pb-16 pt-6 sm:px-6 sm:pt-8 lg:px-8">
         <Tabs
           value={activeTab}
           onValueChange={(value) => {
@@ -87,23 +77,36 @@ export const QRBarcodeGenerator = () => {
           }}
           className="gap-0"
         >
-          <TabsList
-            aria-label="Code tools"
-            className="mb-4 w-full border border-border/80 bg-muted/40 sm:w-fit sm:self-start"
-          >
-            <TabsTrigger value="qrcode">
-              <QrCode className="size-4" />
-              QR code
-            </TabsTrigger>
-            <TabsTrigger value="barcode">
-              <Barcode className="size-4" />
-              Barcode
-            </TabsTrigger>
-            <TabsTrigger value="scan">
-              <Scan className="size-4" />
-              Scan
-            </TabsTrigger>
-          </TabsList>
+          <div className="mb-5 flex flex-col gap-4 lg:mb-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0">
+              <h1 className="max-w-4xl text-balance text-3xl font-semibold tracking-tight md:text-4xl lg:text-5xl">
+                Create a code. Scan it anywhere.
+              </h1>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground md:mt-3 md:text-base">
+                Build QR codes and barcodes, style them for print, and scan
+                codes with a camera or image.
+              </p>
+            </div>
+
+            <TabsList
+              aria-label="Code tools"
+              className="w-full border border-border/80 bg-muted/40 lg:w-fit lg:shrink-0"
+            >
+              <TabsTrigger value="qrcode">
+                <QrCode className="size-4" />
+                QR code
+              </TabsTrigger>
+              <TabsTrigger value="barcode">
+                <Barcode className="size-4" />
+                Barcode
+              </TabsTrigger>
+              <TabsTrigger value="scan">
+                <Scan className="size-4" />
+                Scan
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
           <TabsContent
             value="qrcode"
             className="animate-in fade-in-0 duration-200"

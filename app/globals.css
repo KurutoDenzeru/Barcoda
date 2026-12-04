@@ -101,6 +101,26 @@
   svg.lucide {
     stroke-width: 1.75;
   }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="option"],
+  [role="slider"],
+  [role="switch"],
+  [data-slot="slider-control"],
+  [data-slot="slider-thumb"],
+  [data-slot="slider-track"],
+  input[type="range"],
+  input[type="color"],
+  label[for] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

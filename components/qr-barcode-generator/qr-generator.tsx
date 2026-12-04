@@ -388,7 +388,7 @@ export const QRCodeGenerator = () => {
 
   const preview = (
     <>
-      <div className="mx-auto w-fit max-w-full rounded-2xl border border-border/70 bg-white p-4 shadow-sm">
+      <div className="mx-auto w-fit max-w-full rounded-xl border border-border/70 bg-white p-3 shadow-sm">
         <div
           className="flex justify-center overflow-auto [&_canvas]:block [&_canvas]:h-auto [&_canvas]:max-w-full [&_svg]:block [&_svg]:h-auto [&_svg]:max-w-full"
           style={{ borderRadius: `${settings.borderRadius}px` }}
@@ -400,6 +400,7 @@ export const QRCodeGenerator = () => {
               className="mx-auto flex items-center justify-center px-6 text-center text-sm text-neutral-500"
               style={{
                 width: Math.min(settings.width, 300),
+                maxWidth: "100%",
                 height: Math.min(settings.height, 300),
               }}
             >
@@ -411,7 +412,7 @@ export const QRCodeGenerator = () => {
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
+      <div className="mt-3 flex flex-wrap justify-center gap-1">
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={!canUseQr}
@@ -484,7 +485,7 @@ export const QRCodeGenerator = () => {
       </div>
 
       {qrError && (
-        <p role="alert" className="mt-4 text-center text-sm text-destructive">
+        <p role="alert" className="mt-3 text-center text-sm text-destructive">
           {qrError}
         </p>
       )}
@@ -492,7 +493,7 @@ export const QRCodeGenerator = () => {
       {lowContrast && (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-xs text-destructive"
+          className="mt-3 flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-xs text-destructive"
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <p>Low contrast can stop scanners. Use darker dots or a lighter background.</p>
@@ -506,66 +507,69 @@ export const QRCodeGenerator = () => {
       <WorkspaceSection
         title="Content"
         description="Choose what the code should open or share."
+        className="lg:col-span-2"
       >
-        <div className="space-y-2">
-          <Label htmlFor="qr-content-type">Type</Label>
-          <Select
-            items={QR_CONTENT_TYPES}
-            value={settings.contentType}
-            onValueChange={(value) => {
-              if (value) updateSettings("contentType", value as QRContentType);
-            }}
-          >
-            <SelectTrigger id="qr-content-type" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {QR_CONTENT_TYPES.map((type) => (
-                <SelectItem key={type.value} value={type.value}>
-                  {type.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="grid gap-3 md:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] md:items-start">
+          <div className="space-y-2">
+            <Label htmlFor="qr-content-type">Type</Label>
+            <Select
+              items={QR_CONTENT_TYPES}
+              value={settings.contentType}
+              onValueChange={(value) => {
+                if (value) updateSettings("contentType", value as QRContentType);
+              }}
+            >
+              <SelectTrigger id="qr-content-type" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {QR_CONTENT_TYPES.map((type) => (
+                  <SelectItem key={type.value} value={type.value}>
+                    {type.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <QRContentFields
+            type={settings.contentType}
+            values={settings.content}
+            onChange={updateContent}
+          />
         </div>
 
-        <QRContentFields
-          type={settings.contentType}
-          values={settings.content}
-          onChange={updateContent}
-        />
-
         {settings.contentType === "url" && (
-          <div className="space-y-3 rounded-xl border border-border/70 bg-muted/30 p-3">
-            <div className="space-y-2">
-              <Label htmlFor="qr-link-lifetime">Link lifetime</Label>
-              <Select
-                items={QR_EXPIRY_OPTIONS}
-                value={settings.expiry}
-                onValueChange={(value) => {
-                  if (value) updateSettings("expiry", value as QRExpiry);
-                }}
-              >
-                <SelectTrigger id="qr-link-lifetime" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {QR_EXPIRY_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="max-w-full space-y-3 rounded-xl border border-border/70 bg-muted/30 p-3 md:w-fit">
+            <div className="grid gap-3 md:grid-cols-[14rem_auto] md:items-end md:justify-start">
+              <div className="space-y-2">
+                <Label htmlFor="qr-link-lifetime">Link lifetime</Label>
+                <Select
+                  items={QR_EXPIRY_OPTIONS}
+                  value={settings.expiry}
+                  onValueChange={(value) => {
+                    if (value) updateSettings("expiry", value as QRExpiry);
+                  }}
+                >
+                  <SelectTrigger id="qr-link-lifetime" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {QR_EXPIRY_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-            {settings.expiry !== "never" && (
-              <div className="space-y-3">
+              {settings.expiry !== "never" && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="w-full"
+                  className="w-full md:w-auto"
                   onClick={handleCreateExpiryLink}
                   disabled={
                     expiryState === "loading" || !settings.content.url.trim()
@@ -577,9 +581,13 @@ export const QRCodeGenerator = () => {
                       ? "Regenerate temporary link"
                       : "Create temporary link"}
                 </Button>
+              )}
+            </div>
 
+            {settings.expiry !== "never" && (
+              <div className="space-y-2">
                 {expiryLink && (
-                  <div className="space-y-2">
+                  <>
                     <p className="text-xs text-muted-foreground">
                       Expires {new Date(expiryLink.expiresAt).toLocaleString()}.
                       The QR contains a Barcoda redirect link.
@@ -588,12 +596,12 @@ export const QRCodeGenerator = () => {
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="w-full"
+                      className="w-full sm:w-auto"
                       onClick={handleCopyExpiryLink}
                     >
                       Copy temporary link
                     </Button>
-                  </div>
+                  </>
                 )}
 
                 {expiryState === "error" && !expiryLink && (
@@ -616,6 +624,7 @@ export const QRCodeGenerator = () => {
       <WorkspaceSection
         title="Size"
         description="Preview scales down. Export uses the full size."
+        className="lg:col-span-2"
       >
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {PREVIEW_SIZES.map((size) => (
@@ -638,7 +647,7 @@ export const QRCodeGenerator = () => {
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <div className="space-y-2">
             <Label>
               Width <span className="font-mono text-muted-foreground">{settings.width}px</span>
@@ -689,7 +698,7 @@ export const QRCodeGenerator = () => {
           </div>
           <div className="space-y-2">
             <Label>
-              Preview radius{" "}
+              Radius{" "}
               <span className="font-mono text-muted-foreground">{settings.borderRadius}px</span>
             </Label>
             <Slider
@@ -708,6 +717,35 @@ export const QRCodeGenerator = () => {
       </WorkspaceSection>
 
       <WorkspaceSection
+        title="Colors"
+        description="Keep the code dark on a light background for reliable scans."
+        className="lg:col-span-2"
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <ColorField
+            label="Background"
+            value={settings.backgroundColor}
+            onChange={(value) => updateSettings("backgroundColor", value)}
+          />
+          <ColorField
+            label="Dots"
+            value={settings.dotsColor}
+            onChange={(value) => updateSettings("dotsColor", value)}
+          />
+          <ColorField
+            label="Corner square"
+            value={settings.cornerSquareColor}
+            onChange={(value) => updateSettings("cornerSquareColor", value)}
+          />
+          <ColorField
+            label="Corner dots"
+            value={settings.cornerDotColor}
+            onChange={(value) => updateSettings("cornerDotColor", value)}
+          />
+        </div>
+      </WorkspaceSection>
+
+      <WorkspaceSection
         title="Logo"
         description="Place your mark in the center. High error correction works best."
         action={
@@ -721,6 +759,12 @@ export const QRCodeGenerator = () => {
           />
         }
       >
+        {!showLogo && (
+          <p className="text-xs text-muted-foreground">
+            Off. The center stays clear.
+          </p>
+        )}
+
         {showLogo && (
           <>
             <input
@@ -807,34 +851,6 @@ export const QRCodeGenerator = () => {
             )}
           </>
         )}
-      </WorkspaceSection>
-
-      <WorkspaceSection
-        title="Colors"
-        description="Keep the code dark on a light background for reliable scans."
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <ColorField
-            label="Background"
-            value={settings.backgroundColor}
-            onChange={(value) => updateSettings("backgroundColor", value)}
-          />
-          <ColorField
-            label="Dots"
-            value={settings.dotsColor}
-            onChange={(value) => updateSettings("dotsColor", value)}
-          />
-          <ColorField
-            label="Corner square"
-            value={settings.cornerSquareColor}
-            onChange={(value) => updateSettings("cornerSquareColor", value)}
-          />
-          <ColorField
-            label="Corner dots"
-            value={settings.cornerDotColor}
-            onChange={(value) => updateSettings("cornerDotColor", value)}
-          />
-        </div>
       </WorkspaceSection>
 
       <WorkspaceSection
