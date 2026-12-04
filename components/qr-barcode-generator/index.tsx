@@ -1,57 +1,110 @@
 "use client";
 
 import * as React from "react";
+import { Barcode, Briefcase, Camera, Code, QrCode } from "lucide-react";
 import { BarcodeGenerator } from "./barcode-generator";
 import { QRCodeGenerator } from "./qr-generator";
 import { CodeScanner } from "./code-scanner";
-import { Briefcase, Camera, Code } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
-import type { AppTab } from "@/components/mode-switcher";
+import type { AppMode } from "@/components/mode-switcher";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 
-const VALID_TABS: readonly AppTab[] = ["qrcode", "barcode", "scan"];
+type GeneratorKind = "qrcode" | "barcode";
 
-const isAppTab = (value: string): value is AppTab =>
-  (VALID_TABS as readonly string[]).includes(value);
+const isAppMode = (value: string | null): value is AppMode =>
+  value === "generate" || value === "scan";
+
+const isGeneratorKind = (value: string | null): value is GeneratorKind =>
+  value === "qrcode" || value === "barcode";
 
 export const QRBarcodeGenerator = () => {
-  const [activeTab, setActiveTab] = React.useState<AppTab>("qrcode");
+  const [mode, setMode] = React.useState<AppMode>("generate");
+  const [kind, setKind] = React.useState<GeneratorKind>("qrcode");
 
   React.useEffect(() => {
     try {
-      const stored = localStorage.getItem("barcoda_activeTab");
-      if (stored && isAppTab(stored)) {
-        setActiveTab(stored);
+      const storedMode = localStorage.getItem("barcoda_mode");
+      const storedKind = localStorage.getItem("barcoda_generator");
+
+      if (isAppMode(storedMode)) {
+        setMode(storedMode);
+      }
+      if (isGeneratorKind(storedKind)) {
+        setKind(storedKind);
+      }
+
+      if (!isAppMode(storedMode)) {
+        const legacyTab = localStorage.getItem("barcoda_activeTab");
+        if (legacyTab === "scan") {
+          setMode("scan");
+        } else if (isGeneratorKind(legacyTab)) {
+          setMode("generate");
+          setKind(legacyTab);
+        }
+        localStorage.removeItem("barcoda_activeTab");
       }
     } catch {
       // ignore localStorage errors
     }
   }, []);
 
-  const handleTabChange = (tab: AppTab) => {
-    setActiveTab(tab);
+  const handleModeChange = (nextMode: AppMode) => {
+    setMode(nextMode);
     try {
-      localStorage.setItem("barcoda_activeTab", tab);
+      localStorage.setItem("barcoda_mode", nextMode);
+    } catch {
+      // ignore localStorage errors
+    }
+  };
+
+  const handleKindChange = (nextKind: GeneratorKind) => {
+    setKind(nextKind);
+    try {
+      localStorage.setItem("barcoda_generator", nextKind);
     } catch {
       // ignore localStorage errors
     }
   };
 
   const renderWorkspace = () => {
-    switch (activeTab) {
-      case "qrcode":
-        return <QRCodeGenerator />;
-      case "barcode":
-        return <BarcodeGenerator />;
-      case "scan":
-        return <CodeScanner />;
-      default:
-        return null;
-    }
+    if (mode === "scan") return <CodeScanner />;
+
+    return (
+      <Tabs
+        value={kind}
+        onValueChange={(value) => {
+          if (isGeneratorKind(value)) handleKindChange(value);
+        }}
+        className="gap-0"
+      >
+        <TabsList className="mb-4 self-start border border-border/80 bg-muted/40">
+          <TabsTrigger value="qrcode">
+            <QrCode className="size-4" />
+            QR code
+          </TabsTrigger>
+          <TabsTrigger value="barcode">
+            <Barcode className="size-4" />
+            Barcode
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="qrcode">
+          <QRCodeGenerator />
+        </TabsContent>
+        <TabsContent value="barcode">
+          <BarcodeGenerator />
+        </TabsContent>
+      </Tabs>
+    );
   };
 
   return (
     <div className="min-h-[100dvh] bg-background">
-      <AppHeader activeTab={activeTab} onTabChange={handleTabChange} />
+      <AppHeader activeMode={mode} onModeChange={handleModeChange} />
 
       <main className="mx-auto w-full max-w-[1400px] px-4 pb-16 pt-8 sm:px-6 lg:px-8">
         <div className="mb-8 md:mb-10">
@@ -65,7 +118,7 @@ export const QRBarcodeGenerator = () => {
         </div>
 
         <div
-          key={activeTab}
+          key={mode}
           className="animate-in fade-in-0 slide-in-from-bottom-2 duration-300"
         >
           {renderWorkspace()}

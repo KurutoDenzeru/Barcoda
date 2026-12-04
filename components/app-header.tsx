@@ -3,15 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Code } from "lucide-react";
-import { ModeSwitcher, type AppTab } from "@/components/mode-switcher";
+import { ModeSwitcher, type AppMode } from "@/components/mode-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 interface AppHeaderProps {
-  activeTab: AppTab;
-  onTabChange: (tab: AppTab) => void;
+  activeMode: AppMode;
+  onModeChange: (mode: AppMode) => void;
 }
 
-export function AppHeader({ activeTab, onTabChange }: AppHeaderProps) {
+export function AppHeader({ activeMode, onModeChange }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-border/80 bg-background/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -31,7 +31,7 @@ export function AppHeader({ activeTab, onTabChange }: AppHeaderProps) {
         </Link>
 
         <div className="hidden md:block">
-          <ModeSwitcher activeTab={activeTab} onTabChange={onTabChange} />
+          <ModeSwitcher activeMode={activeMode} onModeChange={onModeChange} />
         </div>
 
         <div className="flex items-center gap-1">
@@ -50,8 +50,8 @@ export function AppHeader({ activeTab, onTabChange }: AppHeaderProps) {
 
       <div className="border-t border-border/70 px-4 py-2 md:hidden">
         <ModeSwitcher
-          activeTab={activeTab}
-          onTabChange={onTabChange}
+          activeMode={activeMode}
+          onModeChange={onModeChange}
           variant="inline"
         />
       </div>

@@ -25,7 +25,10 @@ export function Workspace({
   const controlsFirst = mobileOrder === "controls-first";
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
+    <section
+      suppressHydrationWarning
+      className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm"
+    >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border/70 px-5 py-5 sm:px-6">
         <div className="min-w-0">
           <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
@@ -88,6 +91,7 @@ export function WorkspaceSection({
 }: WorkspaceSectionProps) {
   return (
     <section
+      suppressHydrationWarning
       className={cn(
         "border-b border-border/70 py-6 first:pt-0 last:border-b-0 last:pb-0",
         className

@@ -388,9 +388,9 @@ export const QRCodeGenerator = () => {
 
   const preview = (
     <>
-      <div className="mx-auto w-full max-w-[22rem] rounded-2xl border border-border/70 bg-white p-4 shadow-sm">
+      <div className="mx-auto w-fit max-w-full rounded-2xl border border-border/70 bg-white p-4 shadow-sm">
         <div
-          className="overflow-auto [&_canvas]:h-auto [&_canvas]:max-w-full [&_svg]:h-auto [&_svg]:max-w-full"
+          className="flex justify-center overflow-auto [&_canvas]:block [&_canvas]:h-auto [&_canvas]:max-w-full [&_svg]:block [&_svg]:h-auto [&_svg]:max-w-full"
           style={{ borderRadius: `${settings.borderRadius}px` }}
         >
           {hasContent ? (
