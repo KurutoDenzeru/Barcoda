@@ -14,6 +14,9 @@ function Tabs({
     <TabsPrimitive.Root
       data-slot="tabs"
       data-orientation={orientation}
+      // Extensions such as Proton Pass stamp attributes on form-like nodes
+      // before hydration, which React reports as a mismatch.
+      suppressHydrationWarning
       className={cn(
         "gap-2 group/tabs flex data-[orientation=horizontal]:flex-col",
         className
