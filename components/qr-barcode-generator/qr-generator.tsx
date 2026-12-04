@@ -877,7 +877,7 @@ export const QRCodeGenerator = () => {
           <div className="animate-in slide-in-from-top-2 space-y-5">
             <div className="space-y-2">
               <Label>Dot style</Label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2 xl:grid-cols-3">
                 {DOT_TYPES.map((type) => (
                   <Button
                     key={type.value}
@@ -898,7 +898,7 @@ export const QRCodeGenerator = () => {
 
             <div className="space-y-2">
               <Label>Corner square</Label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2 xl:grid-cols-3">
                 {CORNER_SQUARE_TYPES.map((type) => (
                   <Button
                     key={type.value}
