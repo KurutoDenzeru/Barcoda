@@ -57,7 +57,10 @@ export async function GET(
     secret = getExpirySecret();
   } catch {
     return new NextResponse(
-      page("Temporary link unavailable", "This deployment is missing the expiry secret."),
+      page(
+        "Temporary link unavailable",
+        "This deployment is missing the expiry secret."
+      ),
       { status: 500, headers: { "content-type": "text/html; charset=utf-8" } }
     );
   }

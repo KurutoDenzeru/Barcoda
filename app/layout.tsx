@@ -16,7 +16,8 @@ export const metadata: Metadata = {
     default: "Barcoda - QR Code & Barcode Generator & Scanner",
     template: "%s | Barcoda",
   },
-  description: "Create custom QR codes and barcodes in your browser. Scan codes from an image or camera, set expiring links, and export PNG, JPEG, WebP, or SVG.",
+  description:
+    "Create custom QR codes and barcodes in your browser. Scan codes from an image or camera, set expiring links, and export PNG, JPEG, WebP, or SVG.",
   keywords: [
     "QR code generator",
     "barcode generator",
@@ -69,7 +70,8 @@ export const metadata: Metadata = {
     url: siteUrl,
     siteName: "Barcoda",
     title: "Barcoda - QR Code & Barcode Generator & Scanner",
-    description: "Create custom QR codes and barcodes in your browser. Scan codes from an image or camera, set expiring links, and export PNG, JPEG, WebP, or SVG.",
+    description:
+      "Create custom QR codes and barcodes in your browser. Scan codes from an image or camera, set expiring links, and export PNG, JPEG, WebP, or SVG.",
     images: [
       {
         url: "/OpenGraph.webp",
@@ -82,7 +84,8 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Barcoda - QR Code & Barcode Generator & Scanner",
-    description: "Create custom QR codes and barcodes in your browser. Scan codes from an image or camera, set expiring links, and export PNG, JPEG, WebP, or SVG.",
+    description:
+      "Create custom QR codes and barcodes in your browser. Scan codes from an image or camera, set expiring links, and export PNG, JPEG, WebP, or SVG.",
     images: ["/OpenGraph.webp"],
     creator: "@barcoda",
   },
@@ -97,7 +100,8 @@ export default function RootLayout({
     "@context": "https://schema.org",
     "@type": "WebApplication",
     name: "Barcoda",
-    description: "Create custom QR codes and barcodes in your browser. Scan codes from an image or camera, set expiring links, and export PNG, JPEG, WebP, or SVG.",
+    description:
+      "Create custom QR codes and barcodes in your browser. Scan codes from an image or camera, set expiring links, and export PNG, JPEG, WebP, or SVG.",
     url: siteUrl,
     applicationCategory: "UtilityApplication",
     operatingSystem: "All",

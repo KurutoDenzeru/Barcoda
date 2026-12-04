@@ -9,7 +9,10 @@ import {
 describe("buildQRValue", () => {
   it("trims URL and text values", () => {
     expect(
-      buildQRValue("url", { ...defaultQRContent, url: "  https://example.com  " })
+      buildQRValue("url", {
+        ...defaultQRContent,
+        url: "  https://example.com  ",
+      })
     ).toBe("https://example.com");
     expect(
       buildQRValue("text", { ...defaultQRContent, text: "  hello  " })
@@ -25,9 +28,7 @@ describe("buildQRValue", () => {
       wifiHidden: true,
     });
 
-    expect(value).toBe(
-      'WIFI:T:WPA;S:Home\\;Net;P:p\\:a\\,s\\"s\\\\;H:true;;'
-    );
+    expect(value).toBe('WIFI:T:WPA;S:Home\\;Net;P:p\\:a\\,s\\"s\\\\;H:true;;');
   });
 
   it("omits the password for open Wi-Fi", () => {

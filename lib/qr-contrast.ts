@@ -20,15 +20,16 @@ const parseHex = (color: string): [number, number, number] | null => {
 const luminance = (color: [number, number, number]): number => {
   const [red, green, blue] = color.map((channel) => {
     const value = channel / 255;
-    return value <= 0.03928
-      ? value / 12.92
-      : ((value + 0.055) / 1.055) ** 2.4;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   }) as [number, number, number];
 
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 };
 
-export const contrastRatio = (foreground: string, background: string): number | null => {
+export const contrastRatio = (
+  foreground: string,
+  background: string
+): number | null => {
   const foregroundColor = parseHex(foreground);
   const backgroundColor = parseHex(background);
   if (!foregroundColor || !backgroundColor) return null;
@@ -41,7 +42,10 @@ export const contrastRatio = (foreground: string, background: string): number | 
   return (lighter + 0.05) / (darker + 0.05);
 };
 
-export const hasLowContrast = (foreground: string, background: string): boolean => {
+export const hasLowContrast = (
+  foreground: string,
+  background: string
+): boolean => {
   const ratio = contrastRatio(foreground, background);
   return ratio !== null && ratio < 4.5;
 };

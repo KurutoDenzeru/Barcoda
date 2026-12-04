@@ -95,10 +95,7 @@ const buildWifi = (content: QRContentValues): string => {
   const ssid = content.wifiSsid.trim();
   if (!ssid) return "";
 
-  const parts = [
-    `T:${content.wifiEncryption}`,
-    `S:${escapeWifi(ssid)}`,
-  ];
+  const parts = [`T:${content.wifiEncryption}`, `S:${escapeWifi(ssid)}`];
   if (content.wifiEncryption !== "nopass") {
     parts.push(`P:${escapeWifi(content.wifiPassword)}`);
   }

@@ -56,14 +56,18 @@ import { Workspace, WorkspaceSection } from "@/components/workspace";
 import { ColorField } from "@/components/color-field";
 
 const FORMAT_TIPS: Record<BarcodeFormat, string> = {
-  CODE128: "Flexible: letters, numbers, and symbols all work (e.g., HELLO-128).",
-  CODE128A: "Uppercase letters, numbers, and control characters work well (e.g., ABC123).",
-  CODE128C: "Digits only in even counts; great for numeric IDs (e.g., 12345678).",
+  CODE128:
+    "Flexible: letters, numbers, and symbols all work (e.g., HELLO-128).",
+  CODE128A:
+    "Uppercase letters, numbers, and control characters work well (e.g., ABC123).",
+  CODE128C:
+    "Digits only in even counts; great for numeric IDs (e.g., 12345678).",
   EAN13: "Use 12 digits; we append the checksum for you (13th digit optional).",
   EAN8: "Use 7 digits; checksum is auto-calculated (8th digit optional).",
   UPC: "Use 11 digits; we add the checksum to make 12 (12th optional if you have it).",
   CODE39: "Uppercase A-Z, 0-9, spaces, and - . $ / + % are allowed.",
-  ITF14: "Use 13 digits; checksum produces 14 digits total (e.g., 1234567890123).",
+  ITF14:
+    "Use 13 digits; checksum produces 14 digits total (e.g., 1234567890123).",
   ITF: "Numeric only with an even number of digits (e.g., 123456).",
   MSI: "Numeric only; checksums are handled automatically (e.g., 123456).",
   MSI10: "Numeric only; single checksum is added for you (e.g., 123456).",
@@ -71,7 +75,8 @@ const FORMAT_TIPS: Record<BarcodeFormat, string> = {
   MSI1010: "Numeric only; double checksum is added automatically.",
   MSI1110: "Numeric only; double checksum is added automatically.",
   pharmacode: "Numeric only for pharma codes (e.g., 1234).",
-  codabar: "Start/end with A-D; digits and - $ : / . + are allowed in the middle.",
+  codabar:
+    "Start/end with A-D; digits and - $ : / . + are allowed in the middle.",
 };
 
 const getDefaultValueForFormat = (format: BarcodeFormat): string => {
@@ -690,9 +695,7 @@ export const BarcodeGenerator = () => {
                     aria-label="Strikethrough"
                     aria-pressed={settings.textStyle.strikethrough}
                     variant={
-                      settings.textStyle.strikethrough
-                        ? "default"
-                        : "outline"
+                      settings.textStyle.strikethrough ? "default" : "outline"
                     }
                     onClick={() =>
                       updateSettings("textStyle", {
@@ -710,9 +713,21 @@ export const BarcodeGenerator = () => {
                 <Label>Alignment</Label>
                 <div className="flex gap-1">
                   {[
-                    { value: "left" as const, icon: AlignLeft, label: "Align left" },
-                    { value: "center" as const, icon: AlignCenter, label: "Align center" },
-                    { value: "right" as const, icon: AlignRight, label: "Align right" },
+                    {
+                      value: "left" as const,
+                      icon: AlignLeft,
+                      label: "Align left",
+                    },
+                    {
+                      value: "center" as const,
+                      icon: AlignCenter,
+                      label: "Align center",
+                    },
+                    {
+                      value: "right" as const,
+                      icon: AlignRight,
+                      label: "Align right",
+                    },
                   ].map((item) => {
                     const Icon = item.icon;
                     return (

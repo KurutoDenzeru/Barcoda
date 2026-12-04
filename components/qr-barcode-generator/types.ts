@@ -196,7 +196,8 @@ export const mergeBarcodeSettings = (stored: unknown): BarcodeSettings => {
     },
     textAlignment: {
       ...defaultBarcodeSettings.textAlignment,
-      ...(typeof value.textAlignment === "object" && value.textAlignment !== null
+      ...(typeof value.textAlignment === "object" &&
+      value.textAlignment !== null
         ? value.textAlignment
         : {}),
     },

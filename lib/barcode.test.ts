@@ -44,8 +44,12 @@ describe("validateBarcodeValue", () => {
   });
 
   it("accepts valid ITF-14 and rejects a bad checksum", () => {
-    expect(validateBarcodeValue("ITF14", "12345678901231").variant).toBe("info");
-    expect(validateBarcodeValue("ITF14", "12345678901230").variant).toBe("error");
+    expect(validateBarcodeValue("ITF14", "12345678901231").variant).toBe(
+      "info"
+    );
+    expect(validateBarcodeValue("ITF14", "12345678901230").variant).toBe(
+      "error"
+    );
   });
 
   it("requires even digit counts for CODE128C and ITF", () => {

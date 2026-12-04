@@ -85,7 +85,11 @@ describe("expiry tokens", () => {
   });
 
   it("rejects signed non-http targets", () => {
-    const token = createExpiryToken("javascript:alert(1)", now + 60_000, secret);
+    const token = createExpiryToken(
+      "javascript:alert(1)",
+      now + 60_000,
+      secret
+    );
 
     expect(verifyExpiryToken(token, secret, now)).toEqual({
       ok: false,

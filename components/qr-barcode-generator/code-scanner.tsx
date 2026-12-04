@@ -3,14 +3,7 @@
 import * as React from "react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { Button } from "@/components/ui/button";
-import {
-  Camera,
-  Copy,
-  ExternalLink,
-  ScanLine,
-  Upload,
-  X,
-} from "lucide-react";
+import { Camera, Copy, ExternalLink, ScanLine, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Workspace, WorkspaceSection } from "@/components/workspace";
@@ -133,13 +126,16 @@ export const CodeScanner = () => {
   const scannerRef = React.useRef<Html5Qrcode | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const handleCameraResult = React.useCallback((text: string, format: string) => {
-    setScanResult({ text, format, timestamp: new Date() });
-    setError(null);
-    setIsScanning(false);
-    setShowCamera(false);
-    toast.success("Code scanned successfully!");
-  }, []);
+  const handleCameraResult = React.useCallback(
+    (text: string, format: string) => {
+      setScanResult({ text, format, timestamp: new Date() });
+      setError(null);
+      setIsScanning(false);
+      setShowCamera(false);
+      toast.success("Code scanned successfully!");
+    },
+    []
+  );
 
   const handleCameraError = React.useCallback((message: string) => {
     setError(message);
@@ -238,7 +234,9 @@ export const CodeScanner = () => {
               <div className="h-3 w-2/3 rounded bg-muted animate-pulse" />
             </div>
           </div>
-          <p className="mt-3 text-sm text-muted-foreground">Reading the image...</p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Reading the image...
+          </p>
         </output>
       )}
 
@@ -252,7 +250,9 @@ export const CodeScanner = () => {
               <X className="size-5 text-destructive" />
             </div>
             <div>
-              <h3 className="text-sm font-medium text-destructive">Scan failed</h3>
+              <h3 className="text-sm font-medium text-destructive">
+                Scan failed
+              </h3>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                 {error}
               </p>

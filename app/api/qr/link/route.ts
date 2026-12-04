@@ -22,7 +22,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   if (!body || typeof body !== "object") {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request body" },
+      { status: 400 }
+    );
   }
 
   const { url, expiry } = body as { url?: unknown; expiry?: unknown };
@@ -44,12 +47,18 @@ export async function POST(request: Request): Promise<NextResponse> {
     expiry === "never" ||
     !QR_EXPIRY_OPTIONS.some((option) => option.value === expiry)
   ) {
-    return NextResponse.json({ error: "Choose a valid expiry" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Choose a valid expiry" },
+      { status: 400 }
+    );
   }
 
   const expiresAt = resolveExpiry(expiry as QRExpiry);
   if (!expiresAt) {
-    return NextResponse.json({ error: "Choose a valid expiry" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Choose a valid expiry" },
+      { status: 400 }
+    );
   }
 
   let secret: string;

@@ -599,7 +599,10 @@ export const QRCodeGenerator = () => {
           className="mt-3 flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-xs text-destructive"
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <p>Low contrast can stop scanners. Use darker dots or a lighter background.</p>
+          <p>
+            Low contrast can stop scanners. Use darker dots or a lighter
+            background.
+          </p>
         </div>
       )}
     </>
@@ -619,7 +622,8 @@ export const QRCodeGenerator = () => {
               items={QR_CONTENT_TYPES}
               value={settings.contentType}
               onValueChange={(value) => {
-                if (value) updateSettings("contentType", value as QRContentType);
+                if (value)
+                  updateSettings("contentType", value as QRContentType);
               }}
             >
               <SelectTrigger id="qr-content-type" className="w-full">
@@ -646,7 +650,6 @@ export const QRCodeGenerator = () => {
             onChange={updateContent}
           />
         </div>
-
       </WorkspaceSection>
 
       <WorkspaceSection
@@ -678,7 +681,10 @@ export const QRCodeGenerator = () => {
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <div className="space-y-2">
             <Label>
-              Width <span className="font-mono text-muted-foreground">{settings.width}px</span>
+              Width{" "}
+              <span className="font-mono text-muted-foreground">
+                {settings.width}px
+              </span>
             </Label>
             <Slider
               aria-label="QR width"
@@ -694,7 +700,10 @@ export const QRCodeGenerator = () => {
           </div>
           <div className="space-y-2">
             <Label>
-              Height <span className="font-mono text-muted-foreground">{settings.height}px</span>
+              Height{" "}
+              <span className="font-mono text-muted-foreground">
+                {settings.height}px
+              </span>
             </Label>
             <Slider
               aria-label="QR height"
@@ -710,7 +719,10 @@ export const QRCodeGenerator = () => {
           </div>
           <div className="space-y-2">
             <Label>
-              Margin <span className="font-mono text-muted-foreground">{settings.margin}px</span>
+              Margin{" "}
+              <span className="font-mono text-muted-foreground">
+                {settings.margin}px
+              </span>
             </Label>
             <Slider
               aria-label="QR margin"
@@ -727,7 +739,9 @@ export const QRCodeGenerator = () => {
           <div className="space-y-2">
             <Label>
               Radius{" "}
-              <span className="font-mono text-muted-foreground">{settings.borderRadius}px</span>
+              <span className="font-mono text-muted-foreground">
+                {settings.borderRadius}px
+              </span>
             </Label>
             <Slider
               aria-label="Preview corner radius"
@@ -816,7 +830,9 @@ export const QRCodeGenerator = () => {
               }`}
             >
               <ImageIcon className="size-7 text-muted-foreground" />
-              <span className="text-sm font-medium">Drop an image or choose a file</span>
+              <span className="text-sm font-medium">
+                Drop an image or choose a file
+              </span>
               <span className="text-xs text-muted-foreground">
                 PNG, JPG, or SVG up to 10 MB
               </span>
@@ -978,9 +994,7 @@ export const QRCodeGenerator = () => {
                     key={level.value}
                     type="button"
                     size="sm"
-                    aria-pressed={
-                      settings.errorCorrectionLevel === level.value
-                    }
+                    aria-pressed={settings.errorCorrectionLevel === level.value}
                     variant={
                       settings.errorCorrectionLevel === level.value
                         ? "default"

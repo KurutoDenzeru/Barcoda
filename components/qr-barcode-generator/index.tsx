@@ -7,12 +7,7 @@ import { QRCodeGenerator } from "./qr-generator";
 import { CodeScanner } from "./code-scanner";
 import { AppHeader } from "@/components/app-header";
 import { BrandIcon } from "@/components/brand-icon";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type WorkspaceTab = "qrcode" | "barcode" | "scan";
 

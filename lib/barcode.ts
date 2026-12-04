@@ -49,7 +49,10 @@ export const validateBarcodeValue = (
   switch (format) {
     case "EAN13": {
       if (!DIGITS_ONLY.test(trimmed)) {
-        return { variant: "error", message: "EAN-13 accepts digits only - remove spaces or letters." };
+        return {
+          variant: "error",
+          message: "EAN-13 accepts digits only - remove spaces or letters.",
+        };
       }
       if (trimmed.length < 12) {
         return {
@@ -67,12 +70,19 @@ export const validateBarcodeValue = (
         if (Number(trimmed[12]) !== eanChecksum(trimmed.slice(0, 12), 1)) {
           return {
             variant: "error",
-            message: "EAN-13 checksum does not match. Check the 13th digit or remove it.",
+            message:
+              "EAN-13 checksum does not match. Check the 13th digit or remove it.",
           };
         }
-        return { variant: "info", message: "Using your supplied checksum (13 digits total)." };
+        return {
+          variant: "info",
+          message: "Using your supplied checksum (13 digits total).",
+        };
       }
-      return { variant: "error", message: "EAN-13 must be 12 base digits (13 with checksum)." };
+      return {
+        variant: "error",
+        message: "EAN-13 must be 12 base digits (13 with checksum).",
+      };
     }
     case "EAN8": {
       if (!DIGITS_ONLY.test(trimmed)) {
@@ -94,12 +104,19 @@ export const validateBarcodeValue = (
         if (Number(trimmed[7]) !== eanChecksum(trimmed.slice(0, 7), 3)) {
           return {
             variant: "error",
-            message: "EAN-8 checksum does not match. Check the 8th digit or remove it.",
+            message:
+              "EAN-8 checksum does not match. Check the 8th digit or remove it.",
           };
         }
-        return { variant: "info", message: "Using your provided checksum (8 digits total)." };
+        return {
+          variant: "info",
+          message: "Using your provided checksum (8 digits total).",
+        };
       }
-      return { variant: "error", message: "EAN-8 must be 7 base digits (8 with checksum)." };
+      return {
+        variant: "error",
+        message: "EAN-8 must be 7 base digits (8 with checksum).",
+      };
     }
     case "UPC": {
       if (!DIGITS_ONLY.test(trimmed)) {
@@ -121,30 +138,49 @@ export const validateBarcodeValue = (
         if (Number(trimmed[11]) !== eanChecksum(trimmed.slice(0, 11), 3)) {
           return {
             variant: "error",
-            message: "UPC-A checksum does not match. Check the 12th digit or remove it.",
+            message:
+              "UPC-A checksum does not match. Check the 12th digit or remove it.",
           };
         }
-        return { variant: "info", message: "Using your provided checksum (12 digits total)." };
+        return {
+          variant: "info",
+          message: "Using your provided checksum (12 digits total).",
+        };
       }
-      return { variant: "error", message: "UPC-A must be 11 base digits (12 with checksum)." };
+      return {
+        variant: "error",
+        message: "UPC-A must be 11 base digits (12 with checksum).",
+      };
     }
     case "CODE128C": {
       if (!DIGITS_ONLY.test(trimmed)) {
         return { variant: "error", message: "CODE128C uses digits only." };
       }
       if (trimmed.length % 2 !== 0) {
-        return { variant: "error", message: "CODE128C encodes digits in pairs - add one more digit." };
+        return {
+          variant: "error",
+          message: "CODE128C encodes digits in pairs - add one more digit.",
+        };
       }
-      return { variant: "info", message: "Even number of digits detected - good for CODE128C." };
+      return {
+        variant: "info",
+        message: "Even number of digits detected - good for CODE128C.",
+      };
     }
     case "ITF": {
       if (!DIGITS_ONLY.test(trimmed)) {
         return { variant: "error", message: "ITF is numeric only." };
       }
       if (trimmed.length % 2 !== 0) {
-        return { variant: "error", message: "ITF needs an even number of digits for pairing." };
+        return {
+          variant: "error",
+          message: "ITF needs an even number of digits for pairing.",
+        };
       }
-      return { variant: "info", message: "Even-length numeric value ready for ITF." };
+      return {
+        variant: "info",
+        message: "Even-length numeric value ready for ITF.",
+      };
     }
     case "ITF14": {
       if (!DIGITS_ONLY.test(trimmed)) {
@@ -160,18 +196,26 @@ export const validateBarcodeValue = (
         if (Number(trimmed[13]) !== eanChecksum(trimmed.slice(0, 13), 3)) {
           return {
             variant: "error",
-            message: "ITF-14 checksum does not match. Check the 14th digit or remove it.",
+            message:
+              "ITF-14 checksum does not match. Check the 14th digit or remove it.",
           };
         }
-        return { variant: "info", message: "Using your provided checksum (14 digits total)." };
+        return {
+          variant: "info",
+          message: "Using your provided checksum (14 digits total).",
+        };
       }
-      return { variant: "error", message: "ITF-14 needs 13 digits (or 14 if you include the checksum)." };
+      return {
+        variant: "error",
+        message: "ITF-14 needs 13 digits (or 14 if you include the checksum).",
+      };
     }
     case "CODE39": {
       if (!CODE39_ALLOWED.test(normalized)) {
         return {
           variant: "error",
-          message: "CODE39 allows A-Z, 0-9, spaces, and - . $ / + % characters only.",
+          message:
+            "CODE39 allows A-Z, 0-9, spaces, and - . $ / + % characters only.",
         };
       }
       return { variant: "info", message: "Looks good for CODE39 characters." };
@@ -182,26 +226,47 @@ export const validateBarcodeValue = (
     case "MSI1010":
     case "MSI1110": {
       if (!DIGITS_ONLY.test(trimmed)) {
-        return { variant: "error", message: "MSI variants are numeric only; we handle checksums automatically." };
+        return {
+          variant: "error",
+          message:
+            "MSI variants are numeric only; we handle checksums automatically.",
+        };
       }
-      return { variant: "info", message: "Numeric value set; MSI checksums will be added automatically." };
+      return {
+        variant: "info",
+        message:
+          "Numeric value set; MSI checksums will be added automatically.",
+      };
     }
     case "pharmacode": {
       if (!DIGITS_ONLY.test(trimmed)) {
-        return { variant: "error", message: "Pharmacode accepts numeric values only." };
+        return {
+          variant: "error",
+          message: "Pharmacode accepts numeric values only.",
+        };
       }
-      return { variant: "info", message: "Numeric pharmacode value ready to encode." };
+      return {
+        variant: "info",
+        message: "Numeric pharmacode value ready to encode.",
+      };
     }
     case "codabar": {
       if (!CODABAR_ALLOWED.test(trimmed)) {
         return {
           variant: "error",
-          message: "Codabar should start/end with A-D and use digits or - $ : / . + inside.",
+          message:
+            "Codabar should start/end with A-D and use digits or - $ : / . + inside.",
         };
       }
-      return { variant: "info", message: "Codabar start/stop and digits look valid." };
+      return {
+        variant: "info",
+        message: "Codabar start/stop and digits look valid.",
+      };
     }
     default:
-      return { variant: "info", message: "This format accepts the current value." };
+      return {
+        variant: "info",
+        message: "This format accepts the current value.",
+      };
   }
 };
