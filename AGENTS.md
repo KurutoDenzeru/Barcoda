@@ -17,13 +17,17 @@
 
 - Install deps: `bun install`
 - Start dev server: `bun run dev`
+- Run lint checks: `bun run lint`
+- Apply lint fixes: `bun run lint:fix`
+- Format supported files: `bun run fmt`
+- Check formatting: `bun run fmt:check`
 - Run tests: `bun run build`
 
 ---
 
 ## Code style
 
-Follows the [Airbnb JavaScript Style Guide](https://github.com/airbnb/javascript) with TypeScript strict mode. The linter enforces formatting and syntax — focus on what isn't auto-fixed:
+Follows the [Airbnb JavaScript Style Guide](https://github.com/airbnb/javascript) and the [Google TypeScript Style Guide](https://google.github.io/styleguide/tsguide.html), with TypeScript strict mode. Oxlint enforces syntax, and Oxfmt handles supported files. Focus on what tools cannot fix:
 
 - No `any` — use `unknown` for genuinely unknown types, then narrow with guards
 - No `// @ts-ignore` or `// @ts-expect-error` without an explanatory comment
@@ -46,10 +50,13 @@ Follows the [Airbnb JavaScript Style Guide](https://github.com/airbnb/javascript
 
 ## Verification (before marking a task done)
 
-Before calling any task done, **run this command** — do not mark it done if it exits with errors:
+Before calling any task done, **run these commands** — do not mark it done if either exits with errors:
 
 ```bash
+bun run lint:fix
+bun run fmt
 bun run build
+bun run check
 ```
 
 Then confirm:
@@ -98,22 +105,4 @@ When you make a mistake or are corrected by the developer, **do not edit this fi
 **Prevention rule:** What to do differently next time.
 ```
 
-`ERRORS.md` is committed to git and reviewed periodically to promote entries into permanent rules in this file or the linter config.
-
-<!-- BEGIN:nextjs-agent-rules -->
-
-## This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->
+`ERRORS.md` is committed to git and reviewed periodically to promote entries into permanent rules in this file or the tooling config.
