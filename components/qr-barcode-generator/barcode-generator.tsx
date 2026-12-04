@@ -461,7 +461,7 @@ export const BarcodeGenerator = () => {
       >
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_14rem] md:items-start">
           <div className="space-y-2">
-            <div className="flex items-center gap-2">
+            <div className="flex h-9 items-center gap-2">
               <Label htmlFor="barcode-value">Value</Label>
               <Tooltip>
                 <TooltipTrigger
@@ -511,7 +511,9 @@ export const BarcodeGenerator = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="barcode-format">Format</Label>
+            <div className="flex h-9 items-center">
+              <Label htmlFor="barcode-format">Format</Label>
+            </div>
             <Select
               items={BARCODE_FORMATS}
               value={settings.format}
