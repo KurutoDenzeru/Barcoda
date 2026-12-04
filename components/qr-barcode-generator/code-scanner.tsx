@@ -127,6 +127,9 @@ export const CodeScanner = () => {
   const [isDragging, setIsDragging] = React.useState(false);
   const [isScanning, setIsScanning] = React.useState(false);
   const [showCamera, setShowCamera] = React.useState(false);
+  const [sourceMode, setSourceMode] = React.useState<"camera" | "image">(
+    "camera"
+  );
   const scannerRef = React.useRef<Html5Qrcode | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -214,12 +217,18 @@ export const CodeScanner = () => {
     setIsScanning(false);
   };
 
+  const handleSourceChange = (nextSource: "camera" | "image") => {
+    setSourceMode(nextSource);
+    setShowCamera(false);
+    setError(null);
+  };
+
   const preview = (
     <>
       {isScanning && (
         <output
           aria-live="polite"
-          className="block rounded-2xl border border-border/70 bg-background p-4"
+          className="block rounded-xl border border-border/70 bg-background p-4"
         >
           <div className="flex items-center gap-3">
             <div className="size-10 shrink-0 rounded-xl bg-muted animate-pulse" />
@@ -236,7 +245,7 @@ export const CodeScanner = () => {
       {error && !isScanning && (
         <div
           role="alert"
-          className="rounded-2xl border border-destructive/25 bg-destructive/5 p-4"
+          className="rounded-xl border border-destructive/25 bg-destructive/5 p-4"
         >
           <div className="flex items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-destructive/10">
@@ -255,7 +264,7 @@ export const CodeScanner = () => {
       {scanResult && !isScanning && (
         <div
           aria-live="polite"
-          className="rounded-2xl border border-border/70 bg-background p-4 shadow-sm"
+          className="rounded-xl border border-border/70 bg-background p-4 shadow-sm"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -297,12 +306,12 @@ export const CodeScanner = () => {
       )}
 
       {!scanResult && !error && !isScanning && (
-        <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-background/60 p-8 text-center">
-          <div className="flex size-14 items-center justify-center rounded-2xl bg-muted">
-            <ScanLine className="size-7 text-muted-foreground" />
+        <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-border/70 bg-background/60 p-6 text-center">
+          <div className="flex size-12 items-center justify-center rounded-xl bg-muted">
+            <ScanLine className="size-6 text-muted-foreground" />
           </div>
-          <h3 className="mt-4 text-sm font-medium">Nothing scanned yet</h3>
-          <p className="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">
+          <h3 className="mt-3 text-sm font-medium">Nothing scanned yet</h3>
+          <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted-foreground">
             Use the camera or choose an image to read a QR code or barcode.
           </p>
         </div>
@@ -310,36 +319,51 @@ export const CodeScanner = () => {
     </>
   );
 
-  const controls = (
-    <>
-      <WorkspaceSection
-        title="Camera"
-        description="Use the rear camera on this device."
-      >
-        <Button
-          type="button"
-          className="w-full"
-          variant={showCamera ? "outline" : "default"}
-          onClick={() => {
-            setError(null);
-            setShowCamera((visible) => !visible);
-          }}
-        >
-          <Camera className="size-4" />
-          {showCamera ? "Stop camera" : "Scan with camera"}
-        </Button>
-        {showCamera && (
-          <CameraScanner
-            onResult={handleCameraResult}
-            onError={handleCameraError}
-          />
-        )}
-      </WorkspaceSection>
-
-      <WorkspaceSection
-        title="Image"
-        description="Drop a screenshot or photo with a code."
-      >
+  const sourcePanel =
+    sourceMode === "camera" ? (
+      showCamera ? (
+        <div className="space-y-3">
+          <div className="mx-auto w-full max-w-sm">
+            <CameraScanner
+              onResult={handleCameraResult}
+              onError={handleCameraError}
+            />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full sm:w-auto"
+            onClick={() => setShowCamera(false)}
+          >
+            Stop camera
+          </Button>
+        </div>
+      ) : (
+        <div className="flex min-h-56 flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-muted/20 p-6 text-center">
+          <div className="flex size-12 items-center justify-center rounded-xl bg-muted">
+            <Camera className="size-6 text-muted-foreground" />
+          </div>
+          <h4 className="mt-3 text-sm font-medium">Camera is off</h4>
+          <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted-foreground">
+            Start the rear camera to scan a QR code or barcode.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            className="mt-4"
+            onClick={() => {
+              setError(null);
+              setShowCamera(true);
+            }}
+          >
+            <Camera className="size-4" />
+            Start camera
+          </Button>
+        </div>
+      )
+    ) : (
+      <div className="space-y-2">
         <input
           ref={fileInputRef}
           type="file"
@@ -371,7 +395,7 @@ export const CodeScanner = () => {
             if (file) void handleFileUpload(file);
           }}
           className={cn(
-            "flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center transition-colors",
+            "flex min-h-56 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center transition-colors",
             isDragging
               ? "border-primary bg-primary/5"
               : "border-border hover:border-primary/50"
@@ -385,11 +409,47 @@ export const CodeScanner = () => {
             PNG, JPG, or WebP
           </span>
         </button>
-        <p className="text-xs text-muted-foreground">
-          Image scans run in your browser. Nothing is uploaded.
-        </p>
-      </WorkspaceSection>
-    </>
+      </div>
+    );
+
+  const controls = (
+    <WorkspaceSection
+      title="Source"
+      description="Use the camera or choose an image."
+      className="lg:col-span-2"
+    >
+      <div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start">
+        <div className="space-y-3">
+          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-1">
+            <Button
+              type="button"
+              variant={sourceMode === "camera" ? "default" : "outline"}
+              aria-pressed={sourceMode === "camera"}
+              className="w-full justify-start"
+              onClick={() => handleSourceChange("camera")}
+            >
+              <Camera className="size-4" />
+              Camera
+            </Button>
+            <Button
+              type="button"
+              variant={sourceMode === "image" ? "default" : "outline"}
+              aria-pressed={sourceMode === "image"}
+              className="w-full justify-start"
+              onClick={() => handleSourceChange("image")}
+            >
+              <Upload className="size-4" />
+              Image
+            </Button>
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Scans run in your browser. Nothing is uploaded.
+          </p>
+        </div>
+
+        <div className="min-w-0">{sourcePanel}</div>
+      </div>
+    </WorkspaceSection>
   );
 
   return (

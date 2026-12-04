@@ -51,7 +51,7 @@ export function Workspace({
         >
           <div className="p-3 sm:p-4">
             <h3 className="sr-only">{controlsLabel}</h3>
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <div className="grid grid-flow-dense grid-cols-1 gap-3 lg:grid-cols-2">
               {controls}
             </div>
           </div>

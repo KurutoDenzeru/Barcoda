@@ -26,6 +26,7 @@ import {
   ImageIcon,
   RotateCcw,
   Share2,
+  Timer,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -412,6 +413,89 @@ export const QRCodeGenerator = () => {
         </div>
       </div>
 
+      {settings.contentType === "url" && (
+        <div className="mt-3 rounded-xl border border-border/70 bg-background/60 p-3">
+          <div className="mb-2 flex items-center gap-2">
+            <Timer className="size-4 text-muted-foreground" />
+            <h3 className="text-xs font-semibold">Link lifetime</h3>
+          </div>
+
+          <Select
+            items={QR_EXPIRY_OPTIONS}
+            value={settings.expiry}
+            onValueChange={(value) => {
+              if (value) updateSettings("expiry", value as QRExpiry);
+            }}
+          >
+            <SelectTrigger
+              id="qr-link-lifetime"
+              aria-label="Link lifetime"
+              className="w-full"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {QR_EXPIRY_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {settings.expiry !== "never" && (
+            <div className="mt-2 space-y-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={handleCreateExpiryLink}
+                disabled={
+                  expiryState === "loading" || !settings.content.url.trim()
+                }
+              >
+                {expiryState === "loading"
+                  ? "Creating..."
+                  : expiryLink
+                    ? "Regenerate temporary link"
+                    : "Create temporary link"}
+              </Button>
+
+              {expiryLink && (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    Expires {new Date(expiryLink.expiresAt).toLocaleString()}.
+                    The QR contains a Barcoda redirect link.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={handleCopyExpiryLink}
+                  >
+                    Copy temporary link
+                  </Button>
+                </>
+              )}
+
+              {expiryState === "error" && !expiryLink && (
+                <p role="alert" className="text-xs text-destructive">
+                  Could not create the link. Check the URL and try again.
+                </p>
+              )}
+
+              {!expiryLink && expiryState !== "error" && (
+                <p className="text-xs text-muted-foreground">
+                  Create the link before you export this QR.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="mt-3 flex flex-wrap justify-center gap-1">
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -539,86 +623,6 @@ export const QRCodeGenerator = () => {
           />
         </div>
 
-        {settings.contentType === "url" && (
-          <div className="max-w-full space-y-3 rounded-xl border border-border/70 bg-muted/30 p-3 md:w-fit">
-            <div className="grid gap-3 md:grid-cols-[14rem_auto] md:items-end md:justify-start">
-              <div className="space-y-2">
-                <Label htmlFor="qr-link-lifetime">Link lifetime</Label>
-                <Select
-                  items={QR_EXPIRY_OPTIONS}
-                  value={settings.expiry}
-                  onValueChange={(value) => {
-                    if (value) updateSettings("expiry", value as QRExpiry);
-                  }}
-                >
-                  <SelectTrigger id="qr-link-lifetime" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {QR_EXPIRY_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {settings.expiry !== "never" && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="w-full md:w-auto"
-                  onClick={handleCreateExpiryLink}
-                  disabled={
-                    expiryState === "loading" || !settings.content.url.trim()
-                  }
-                >
-                  {expiryState === "loading"
-                    ? "Creating..."
-                    : expiryLink
-                      ? "Regenerate temporary link"
-                      : "Create temporary link"}
-                </Button>
-              )}
-            </div>
-
-            {settings.expiry !== "never" && (
-              <div className="space-y-2">
-                {expiryLink && (
-                  <>
-                    <p className="text-xs text-muted-foreground">
-                      Expires {new Date(expiryLink.expiresAt).toLocaleString()}.
-                      The QR contains a Barcoda redirect link.
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="w-full sm:w-auto"
-                      onClick={handleCopyExpiryLink}
-                    >
-                      Copy temporary link
-                    </Button>
-                  </>
-                )}
-
-                {expiryState === "error" && !expiryLink && (
-                  <p role="alert" className="text-xs text-destructive">
-                    Could not create the link. Check the URL and try again.
-                  </p>
-                )}
-
-                {!expiryLink && expiryState !== "error" && (
-                  <p className="text-xs text-muted-foreground">
-                    Create the link before you export this QR.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
       </WorkspaceSection>
 
       <WorkspaceSection
