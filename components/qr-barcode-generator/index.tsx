@@ -6,7 +6,7 @@ import { BarcodeGenerator } from "./barcode-generator";
 import { QRCodeGenerator } from "./qr-generator";
 import { CodeScanner } from "./code-scanner";
 import { AppHeader } from "@/components/app-header";
-import { BrandIcon } from "@/components/brand-icon";
+import { SiteFooter } from "@/components/site-footer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type WorkspaceTab = "qrcode" | "barcode" | "scan";
@@ -123,47 +123,7 @@ export const QRBarcodeGenerator = () => {
         </Tabs>
       </main>
 
-      <footer className="border-t border-border/80">
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p className="text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Barcoda</span>
-            <span className="mx-2 text-border" aria-hidden="true">
-              /
-            </span>
-            MIT licensed. Built by Kurt Calacday.
-          </p>
-
-          <div className="flex items-center gap-1">
-            <a
-              href="https://www.linkedin.com/in/kurtcalacday/"
-              target="_blank"
-              rel="me noopener noreferrer"
-              aria-label="LinkedIn"
-              className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              <BrandIcon name="linkedin" className="size-4" />
-            </a>
-            <a
-              href="https://www.instagram.com/krtclcdy/"
-              target="_blank"
-              rel="me noopener noreferrer"
-              aria-label="Instagram"
-              className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              <BrandIcon name="instagram" className="size-4" />
-            </a>
-            <a
-              href="https://github.com/KurutoDenzeru/Barcoda"
-              target="_blank"
-              rel="me noopener noreferrer"
-              aria-label="GitHub"
-              className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              <BrandIcon name="github" className="size-4" />
-            </a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter onSelectTab={handleTabChange} />
     </div>
   );
 };
